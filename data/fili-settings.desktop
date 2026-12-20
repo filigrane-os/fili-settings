@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Réglages
+GenericName=Settings
+GenericName[fr]=Réglages
+Comment=The settings of this computer: appearance, language, energy, updates
+Comment[fr]=Les réglages de cet ordinateur : apparence, langue, énergie, mises à jour
+Exec=fili-settings
+Icon=fili-settings
+Keywords=settings;preferences;system;theme;language;power;energy;updates;réglages;préférences;thème;langue;énergie;
+Categories=Settings;System;
+Terminal=false
+StartupWMClass=fili-settings

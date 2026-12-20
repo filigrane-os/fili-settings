@@ -1,0 +1,18 @@
+#!/bin/sh
+# Fake fili-theme for the tests and `make demo`: same answers, kept in $FAKE_STATE
+. "$(dirname "$0")/fake.sh"
+case "${1:-get}" in
+    get) get mode dark ;;
+    dark | light) put mode "$1" ;;
+    accent) if [ -z "${2:-}" ]; then get accent default; else put accent "$2"; fi ;;
+    use) case "$2" in filigrane | contraste | papier) put theme "$2"; put accent default ;; *) echo "unknown theme: $2 (fili-theme list)" >&2; exit 2 ;; esac ;;
+    header | footer | attention) if [ -z "${2:-}" ]; then get "$1" on; else put "$1" "$2"; fi ;;
+    list)
+        cur=$(get theme filigrane)
+        t() { [ "$1" = "$cur" ] && c=true || c=false
+            printf '{"id":"%s","name":"%s","description":"%s","modes":["dark","light"],"user":false,"current":%s,"dark":{"background":"%s","surface":"#232a34","text":"#e8e4dc","accent":"%s","border":"#3a4350"},"light":{"background":"%s","surface":"#ffffff","text":"#1c222b","accent":"%s","border":"#d8d3c8"}}' "$1" "$2" "$3" "$c" "$4" "$5" "$6" "$5"; }
+        printf '['; t filigrane Filigrane "The reference theme" "#1c222b" "#5f7894" "#f3f1ec"; printf ','
+        t contraste Contraste "High contrast for reading" "#000000" "#ffd23f" "#ffffff"; printf ','
+        t papier Papier "Warm paper and ink" "#2a2622" "#a0522d" "#f6efe2"; echo ']' ;;
+    *) echo "fake fili-theme: $*" >&2; exit 2 ;;
+esac

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Fake bar-toggle: `idle get|set` only (the real one toggles the automatic lock when called bare)
+. "$(dirname "$0")/fake.sh"
+[ "$1" = idle ] || exit 2
+case "$2" in
+    source) echo battery ;;
+    get) [ "$3" = ac ] && get idle-ac "300 300 0" || get idle-battery "300 600 0" ;;
+    set) put "idle-$3" "$4 $5 $6" ;;
+    *) echo "fake bar-toggle: refusing a bare idle toggle" >&2; exit 2 ;;
+esac

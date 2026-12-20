@@ -1,0 +1,4 @@
+#!/bin/sh
+# Fake fili-theme-resolve: the accents only
+. "$(dirname "$0")/fake.sh"
+[ "$1" = accents ] && printf '%s\n' default ardoise brume cendre sable sauge voile

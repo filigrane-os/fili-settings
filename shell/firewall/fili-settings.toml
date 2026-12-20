@@ -1,0 +1,3 @@
+allow = "none"
+why = "Changes the settings of this computer through its own commands; it never goes on the network itself."
+why_fr = "Change les réglages de cet ordinateur avec ses propres commandes ; elle ne va jamais sur le réseau elle-même."

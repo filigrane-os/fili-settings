@@ -1,0 +1,8 @@
+#!/bin/sh
+# Fake fili-lang
+. "$(dirname "$0")/fake.sh"
+case "$1" in
+    list) cur=$(get lang en); e=false; f=false; [ "$cur" = en ] && e=true; [ "$cur" = fr ] && f=true
+        echo "[{\"code\":\"en\",\"name\":\"English\",\"locale\":\"en_US.UTF-8\",\"available\":true,\"current\":$e},{\"code\":\"fr\",\"name\":\"Français\",\"locale\":\"fr_FR.UTF-8\",\"available\":true,\"current\":$f},{\"code\":\"de\",\"name\":\"Deutsch\",\"locale\":\"de_DE.UTF-8\",\"available\":false,\"current\":false}]" ;;
+    set) case "$2" in en | fr) put lang "$2" ;; system) put lang en ;; *) echo "fili-lang: unknown language: $2" >&2; exit 2 ;; esac ;;
+esac

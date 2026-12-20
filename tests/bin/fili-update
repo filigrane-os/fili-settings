@@ -1,0 +1,15 @@
+#!/bin/sh
+# Fake fili-update: channel and automatic updates. A channel named in $FAKE_STATE/refuse is refused like a closed
+# password window.
+. "$(dirname "$0")/fake.sh"
+case "$1 $2" in
+    "channel get") c=$(get channel stable); b=main; [ "$c" = dev ] && b=develop; [ "$c" = test ] && b=test
+        echo "{\"channel\":\"$c\",\"branch\":\"$b\",\"expected\":\"$b\",\"mismatch\":null}" ;;
+    "channel set") if [ "$(get refuse none)" = "$3" ]; then echo "fili-update channel: the channel of the packages was not changed" >&2; exit 1; fi; put channel "$3" ;;
+    "auto status") on=$(get auto false)
+        echo "{\"consented\":$on,\"enabled\":$on,\"frequency\":\"$(get frequency daily)\",\"idle\":$(get idle true),\"last\":null,\"notify\":$(get notify true),\"on\":$on,\"on_battery\":$(get on_battery false)}" ;;
+    "auto on") put auto true ;;
+    "auto off") put auto false ;;
+    "auto set") put "$3" "$4" ;;
+    *) echo "fake fili-update: $*" >&2; exit 2 ;;
+esac

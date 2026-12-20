@@ -1,0 +1,415 @@
+// Window of Réglages (fili-settings): the settings of Filigrane, like the System Preferences of Mac OS X. The first view is
+// a grid of panes by category; a pane replaces it, Back / Forward and Show All move between them, the search dims the
+// panes that do not match. The window keeps no setting: each pane reads and changes a setting through the command that
+// owns it (src/commands.rs), and a change applies at once. The anatomy is the one of every fili-* window (app-window.md
+// of the filigrane-ui skill). Shortcuts: Ctrl+L show all, Ctrl+[ back, Ctrl+] forward, Ctrl+F search, Ctrl+R read again,
+// Ctrl+W close.
+import QtQuick
+import QtQuick.Controls.Basic
+import Fili.Settings
+import Fili.UI
+
+ApplicationWindow {
+    id: win
+    // The kit reads the theme through the application's object. Evaluated first: the tokens must be right from the first binding
+    readonly property bool kitReady: { FiliHost.backend = Fili; return true; }
+    FontLoader { source: "qrc:/qt/qml/Fili/Settings/fonts/Jost-Variable.ttf" }
+    FontLoader { source: "qrc:/qt/qml/Fili/Settings/fonts/JetBrainsMono-Variable.ttf" }
+    FontLoader { source: "qrc:/qt/qml/Fili/Settings/fonts/FiliIcons.ttf" }
+    width: 680
+    height: 600
+    minimumWidth: 520
+    minimumHeight: 400
+    visible: true
+    color: FiliTheme.background
+    title: current ? current.label : "Réglages"
+
+    Panes { id: panes }
+
+    // ---- The panes --------------------------------------------------------------------------------------------------
+    readonly property var categories: [
+        { id: "personal", label: Fili.tr("Personal") },
+        { id: "hardware", label: Fili.tr("Hardware") },
+        { id: "system", label: Fili.tr("System") }
+    ]
+    readonly property var paneList: [
+        { id: "appearance", label: Fili.tr("Appearance"), icon: "palette", category: "personal", component: appearancePane,
+          keywords: Fili.tr("theme dark light accent colour toolbar status bar window") },
+        { id: "language", label: Fili.tr("Language"), icon: "globe", category: "personal", component: languagePane,
+          keywords: Fili.tr("language translation locale") },
+        { id: "energy", label: Fili.tr("Energy"), icon: "battery", category: "hardware", component: energyPane,
+          keywords: Fili.tr("power battery mode lock screen sleep idle") },
+        { id: "updates", label: Fili.tr("Updates"), icon: "download", category: "system", component: updatesPane,
+          keywords: Fili.tr("update channel stable test automatic") },
+        { id: "sync", label: Fili.tr("Storage & Sync"), icon: "hard-drive", category: "system", component: syncPane, later: true,
+          keywords: Fili.tr("cloud sync storage backup") }
+    ]
+    // What each change is called in the footer once it is done
+    readonly property var changeNames: ({
+        "set-theme": Fili.tr("Theme"), "set-mode": Fili.tr("Appearance"), "set-accent": Fili.tr("Accent colour"),
+        "set-window-part": Fili.tr("Windows"), "set-language": Fili.tr("Language"), "set-power-mode": Fili.tr("Power mode"),
+        "set-idle": Fili.tr("Delays"), "set-update-channel": Fili.tr("Update channel"),
+        "set-auto-update": Fili.tr("Automatic updates"), "set-auto-update-option": Fili.tr("Automatic updates")
+    })
+
+    // ---- State ------------------------------------------------------------------------------------------------------
+    // The open pane, "" for the grid; the panes before and after it
+    property string pane: ""
+    property var backStack: []
+    property var forwardStack: []
+    readonly property var current: paneList.find(p => p.id === pane) || null
+    readonly property var values: panes.values !== "" ? JSON.parse(panes.values) : ({})
+    readonly property bool busy: panes.busy
+    // A change that could not start (a bad value from ctl): shown in the footer like a failure
+    property string refusal: ""
+    property bool showHeader: Fili.header()
+    property bool showFooter: Fili.footer()
+    property bool windowButtons: Fili.windowButtons()
+    property bool attentionOn: Fili.attention()
+    property string attentionText: ""
+    readonly property bool attending: attentionOn && attentionText !== ""
+    readonly property color onAccent: (0.299 * FiliTheme.accentColor.r + 0.587 * FiliTheme.accentColor.g + 0.114 * FiliTheme.accentColor.b) > 0.55 ? "#14181f" : "#ffffff"
+    readonly property color tintHover: FiliTheme.alpha(onAccent, 0.2)
+    readonly property string problem: refusal !== "" ? refusal : panes.problem
+    readonly property bool footerShown: showFooter || busy || problem !== "" || attending
+
+    function valuesOf(id) { return values[id] !== undefined ? values[id] : null; }
+    function set(setting, value) {
+        const why = panes.change(setting, value);
+        refusal = why;
+        return why;
+    }
+    function show(id, remember) {
+        if (id === pane)
+            return;
+        if (remember !== false) {
+            backStack = backStack.concat([pane]);
+            forwardStack = [];
+        }
+        pane = id;
+        refusal = "";
+        if (id !== "")
+            panes.load(id);
+    }
+    function back() {
+        if (backStack.length === 0)
+            return;
+        forwardStack = forwardStack.concat([pane]);
+        const to = backStack[backStack.length - 1];
+        backStack = backStack.slice(0, -1);
+        show(to, false);
+    }
+    function forward() {
+        if (forwardStack.length === 0)
+            return;
+        backStack = backStack.concat([pane]);
+        const to = forwardStack[forwardStack.length - 1];
+        forwardStack = forwardStack.slice(0, -1);
+        show(to, false);
+    }
+    function search(text) {
+        show("");
+        searchField.text = text;
+        searchField.forceActiveFocus();
+    }
+    function openFirstMatch() { const id = home.first(); if (id !== "") show(id); }
+    function quit() { Qt.quit(); }
+    function attend(text) { attentionText = text || Fili.tr("Needs your attention"); alert(0); }
+    function statusText() {
+        if (attending)
+            return attentionText;
+        if (busy)
+            return Fili.tr("Applying… the system may ask for a password");
+        if (problem !== "")
+            return problem;
+        if (panes.done !== "") {
+            const name = changeNames[panes.done.split(" ")[0]];
+            return Fili.tr("%1 changed").replace("%1", name || panes.done);
+        }
+        return pane === "" ? Fili.tr("Each setting is kept by the part of the system it belongs to.") : "";
+    }
+    function publishContext() {
+        panes.publishContext(JSON.stringify({ pane: pane === "" ? "home" : pane, search: searchField.text, values: pane !== "" ? valuesOf(pane) : null, busy: busy, problem: problem }));
+    }
+
+    onPaneChanged: Qt.callLater(publishContext)
+    onValuesChanged: Qt.callLater(publishContext)
+    onActiveChanged: if (active) attentionText = ""
+    Component.onCompleted: {
+        const start = Fili.startPane();
+        if (start !== "")
+            show(start, false);
+        Qt.callLater(publishContext);
+    }
+    Connections {
+        target: panes
+        // A failure while the user looks elsewhere (a password window was refused)
+        function onChanged() { if (panes.problem !== "" && !win.active) win.attend(panes.problem); }
+    }
+    // `fili-settings --shot FILE [MILLISECONDS]`: draws the window into a PNG and quits (documentation, tests without a screen)
+    Timer {
+        readonly property var args: Qt.application.arguments
+        readonly property int at: args.indexOf("--shot")
+        interval: at >= 0 && at + 2 < args.length && Number(args[at + 2]) > 0 ? Number(args[at + 2]) : 2500
+        running: at >= 0 && at + 1 < args.length
+        onTriggered: scene.grabToImage(r => { r.saveToFile(args[at + 1]); Qt.exit(0); })
+    }
+    Connections {
+        target: Fili
+        function onThemeChanged() {
+            win.showHeader = Fili.header();
+            win.showFooter = Fili.footer();
+            win.attentionOn = Fili.attention();
+            // Changed from elsewhere too (the bar, a terminal): the pane follows
+            if (win.pane === "appearance")
+                panes.load("appearance");
+        }
+    }
+
+    // ---- Commands: the menu of the fili-bar and the assistant (fili-settings ctl) --------------------------------------
+    // `run` gets the argument (the rest of the line after the name); a text it returns is a refusal
+    readonly property var actions: ({
+        "home": { on: () => true, run: a => win.show("") },
+        "show-pane": { on: () => true, run: a => win.paneList.some(p => p.id === a) ? win.show(a) : a === "power" ? win.show("energy") : "unknown pane: " + a },
+        "search": { on: () => true, run: a => win.search(a) },
+        "back": { on: () => win.backStack.length > 0, run: a => win.back() },
+        "forward": { on: () => win.forwardStack.length > 0, run: a => win.forward() },
+        "refresh": { on: () => win.pane !== "", run: a => panes.load(win.pane) },
+        "set-theme": { on: () => !win.busy, run: a => win.set("set-theme", a) },
+        "set-mode": { on: () => !win.busy, run: a => win.set("set-mode", a) },
+        "set-accent": { on: () => !win.busy, run: a => win.set("set-accent", a) },
+        "set-window-part": { on: () => !win.busy, run: a => win.set("set-window-part", a) },
+        "set-language": { on: () => !win.busy, run: a => win.set("set-language", a) },
+        "set-power-mode": { on: () => !win.busy, run: a => win.set("set-power-mode", a) },
+        "set-idle": { on: () => !win.busy, run: a => win.set("set-idle", a) },
+        "set-update-channel": { on: () => !win.busy, run: a => win.set("set-update-channel", a) },
+        "set-auto-update": { on: () => !win.busy, run: a => win.set("set-auto-update", a) },
+        "set-auto-update-option": { on: () => !win.busy, run: a => win.set("set-auto-update-option", a) },
+        "about": { on: () => true, run: a => about.show() },
+        "toggle-header": { on: () => true, run: a => win.showHeader = !win.showHeader },
+        "toggle-footer": { on: () => true, run: a => win.showFooter = !win.showFooter },
+        "attention": { on: () => true, run: a => win.attend(a) },
+        "attention-clear": { on: () => win.attentionText !== "", run: a => win.attentionText = "" },
+        "debug": { on: () => true, run: a => debug.open = !debug.open },
+        "toggle-window-buttons": { on: () => true, run: a => { win.windowButtons = !win.windowButtons; Fili.setWindowButtons(win.windowButtons); } },
+        "window-actions": { on: () => win.windowButtons, run: a => windowPanel.visible ? windowPanel.close() : windowPanel.open() },
+        "close": { on: () => true, run: a => win.quit() }
+    })
+    function runAction(line) {
+        const text = (line || "").trim();
+        const space = text.indexOf(" ");
+        const name = space < 0 ? text : text.slice(0, space);
+        const arg = space < 0 ? "" : text.slice(space + 1).trim();
+        const a = actions[name];
+        if (!a)
+            return { ok: false, error: "unknown action: " + name + " (fili-settings ctl actions lists them)" };
+        if (!a.on())
+            return { ok: false, error: "action disabled now: " + name };
+        const refused = a.run(arg);
+        return typeof refused === "string" && refused !== "" ? { ok: false, error: refused } : { ok: true };
+    }
+    Connections {
+        target: Fili
+        function onCommand(id, verb, arg) {
+            let answer;
+            if (verb === "action")
+                answer = win.runAction(arg);
+            else if (verb === "actions")
+                answer = { ok: true, actions: Object.keys(win.actions).map(n => ({ name: n, enabled: win.actions[n].on() })) };
+            else if (verb === "state")
+                answer = { ok: true, pane: win.pane === "" ? "home" : win.pane, search: searchField.text, values: win.pane !== "" ? win.valuesOf(win.pane) : null, busy: win.busy, problem: win.problem, done: panes.done };
+            else
+                answer = { ok: false, error: "unknown command: " + verb };
+            Fili.reply(id, JSON.stringify(answer));
+        }
+    }
+
+    // ---- Shortcuts ----------------------------------------------------------------------------------------------------
+    Shortcut { sequence: "Ctrl+W"; onActivated: win.quit() }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: win.quit() }
+    Shortcut { sequence: "Ctrl+L"; onActivated: win.runAction("home") }
+    Shortcut { sequence: "Ctrl+["; onActivated: win.runAction("back") }
+    Shortcut { sequence: "Ctrl+]"; onActivated: win.runAction("forward") }
+    Shortcut { sequence: "Alt+Left"; onActivated: win.runAction("back") }
+    Shortcut { sequence: "Alt+Right"; onActivated: win.runAction("forward") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: { if (win.pane !== "") win.show(""); searchField.forceActiveFocus(); } }
+    Shortcut { sequence: "Ctrl+R"; onActivated: win.runAction("refresh") }
+    Shortcut { sequence: "Ctrl+Shift+L"; onActivated: win.runAction("debug") }
+    Shortcut { sequence: "Ctrl+Shift+W"; enabled: win.windowButtons; onActivated: win.runAction("window-actions") }
+
+    Component { id: appearancePane; AppearancePane {} }
+    Component { id: languagePane; LanguagePane {} }
+    Component { id: energyPane; EnergyPane {} }
+    Component { id: updatesPane; UpdatesPane {} }
+    Component { id: syncPane; SyncPane {} }
+
+    // Everything that is drawn sits in one item, so that a picture of the window can be taken (--shot)
+    Item {
+        id: scene
+        anchors.fill: parent
+        Rectangle { anchors.fill: parent; color: FiliTheme.background; z: -1 }
+
+        // ---- Header -----------------------------------------------------------------------------------------------------
+        Rectangle {
+            id: toolbar
+            width: parent.width
+            height: win.showHeader ? FiliTheme.toolbarHeight : 0
+            visible: win.showHeader
+            color: win.attending ? FiliTheme.accentColor : FiliTheme.background
+            MouseArea { anchors.fill: parent; z: -1; enabled: win.attending; onClicked: win.attentionText = "" }
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: FiliTheme.borderWidth; color: FiliTheme.divider }
+            FiliNavCapsule {
+                id: nav
+                anchors { left: parent.left; leftMargin: FiliTheme.margin; verticalCenter: parent.verticalCenter }
+                canBack: win.backStack.length > 0
+                canForward: win.forwardStack.length > 0
+                backTip: Fili.tr("Back")
+                forwardTip: Fili.tr("Forward")
+                ink: win.attending ? win.onAccent : FiliTheme.text
+                onBack: win.runAction("back")
+                onForward: win.runAction("forward")
+            }
+            FiliIconButton {
+                id: showAll
+                anchors { left: nav.right; leftMargin: FiliTheme.space2; verticalCenter: parent.verticalCenter }
+                name: "grid"
+                tip: Fili.tr("Show All")
+                hint: "Ctrl+L"
+                enabledState: win.pane !== ""
+                ink: win.attending ? win.onAccent : FiliTheme.text
+                onClicked: win.runAction("home")
+            }
+            Text {
+                anchors { left: showAll.right; leftMargin: FiliTheme.space3; right: searchField.left; rightMargin: FiliTheme.space3; verticalCenter: parent.verticalCenter }
+                elide: Text.ElideRight
+                text: win.current ? win.current.label : "Réglages"
+                font.family: FiliTheme.font
+                font.pixelSize: FiliTheme.sizeList
+                font.weight: FiliTheme.weightAccent
+                color: win.attending ? win.onAccent : FiliTheme.text
+            }
+            FiliTextField {
+                id: searchField
+                width: Math.min(200, toolbar.width / 3)
+                anchors { right: liaButton.visible ? liaButton.left : windowButton.visible ? windowButton.left : parent.right; rightMargin: liaButton.visible || windowButton.visible ? FiliTheme.space3 : FiliTheme.margin; verticalCenter: parent.verticalCenter }
+                search: true
+                clearable: true
+                placeholder: Fili.tr("Search")
+                onTextEdited: if (win.pane !== "") win.show("")
+                onAccepted: win.openFirstMatch()
+                onTextChanged: Qt.callLater(win.publishContext)
+            }
+            Rectangle {
+                id: closeButton
+                visible: win.windowButtons
+                anchors { right: parent.right; rightMargin: (toolbar.height - height) / 2; verticalCenter: parent.verticalCenter }
+                width: 28
+                height: 24
+                radius: FiliTheme.radiusControl
+                color: closeArea.pressed ? FiliTheme.danger : closeArea.containsMouse ? FiliTheme.alpha(FiliTheme.danger, 0.75) : "transparent"
+                WindowGlyph { anchors.centerIn: parent; kind: "close"; width: 16; height: 16; color: closeArea.containsMouse ? "#ffffff" : win.attending ? win.onAccent : FiliTheme.text }
+                MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; onClicked: win.quit() }
+                Accessible.role: Accessible.Button
+                Accessible.name: Fili.tr("Close window")
+            }
+            FiliWindowButton {
+                id: windowButton
+                visible: win.windowButtons
+                panel: windowPanel
+                anchors { right: closeButton.left; rightMargin: FiliTheme.space1; verticalCenter: parent.verticalCenter }
+                ink: win.attending ? win.onAccent : FiliTheme.text
+                hoverColor: win.attending ? win.tintHover : FiliTheme.hoverFill
+            }
+            FiliLiaButton {
+                id: liaButton
+                visible: Fili.liaAvailable()
+                anchors { right: windowButton.visible ? windowButton.left : parent.right; rightMargin: windowButton.visible ? FiliTheme.space1 : FiliTheme.margin; verticalCenter: parent.verticalCenter }
+                ink: win.attending ? win.onAccent : FiliTheme.text
+            }
+        }
+
+        // ---- The grid, or the open pane -------------------------------------------------------------------------------
+        Item {
+            id: body
+            anchors { top: toolbar.bottom; bottom: debug.top; left: parent.left; right: parent.right }
+            HomeGrid {
+                id: home
+                anchors.fill: parent
+                visible: win.pane === ""
+                entries: win.paneList
+                categories: win.categories
+                query: searchField.text
+                onOpened: id => win.show(id)
+            }
+            Flickable {
+                id: paneView
+                anchors.fill: parent
+                visible: win.pane !== ""
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                contentWidth: width
+                contentHeight: loader.height + 2 * FiliTheme.space5
+                Loader {
+                    id: loader
+                    y: FiliTheme.space5
+                    width: Math.min(560, paneView.width - 2 * FiliTheme.margin)
+                    x: (paneView.width - width) / 2
+                    sourceComponent: win.current ? win.current.component : null
+                    onLoaded: { item.host = win; paneView.contentY = 0; }
+                }
+                KineticScroll {}
+            }
+            FiliScrollBar { flick: paneView; visible: win.pane !== ""; anchors { top: paneView.top; bottom: paneView.bottom; right: paneView.right } }
+            FiliEmptyState {
+                anchors.fill: parent
+                visible: win.pane === "" && home.first() === ""
+                text: Fili.tr("No setting matches “%1”").replace("%1", searchField.text)
+            }
+        }
+
+        FiliDebugPanel {
+            id: debug
+            anchors { bottom: statusbar.top; left: parent.left; right: parent.right }
+        }
+
+        // ---- Footer -----------------------------------------------------------------------------------------------------
+        Rectangle {
+            id: statusbar
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: win.footerShown ? FiliTheme.statusHeight : 0
+            visible: win.footerShown
+            color: win.attending ? FiliTheme.accentColor : FiliTheme.backgroundDeep
+            Rectangle { width: parent.width; height: FiliTheme.borderWidth; color: FiliTheme.divider }
+            MouseArea { anchors.fill: parent; enabled: win.attending; onClicked: win.attentionText = "" }
+            Text {
+                anchors { left: parent.left; leftMargin: FiliTheme.margin; right: progress.visible ? progress.left : parent.right; rightMargin: FiliTheme.space3; verticalCenter: parent.verticalCenter }
+                elide: Text.ElideRight
+                text: win.statusText()
+                font.family: FiliTheme.font
+                font.pixelSize: FiliTheme.sizeSmall
+                font.weight: win.attending || (win.problem !== "" && !win.busy) ? FiliTheme.weightAccent : Font.Normal
+                color: win.attending ? win.onAccent : win.problem !== "" && !win.busy ? FiliTheme.danger : FiliTheme.textSecondary
+            }
+            FiliProgressBar {
+                id: progress
+                visible: win.busy && !win.attending
+                indeterminate: true
+                anchors { right: parent.right; rightMargin: FiliTheme.margin; verticalCenter: parent.verticalCenter }
+            }
+        }
+
+        FiliWindowPanel {
+            id: windowPanel
+            anchorRight: width - (toolbar.height - closeButton.height) / 2
+            anchorTop: toolbar.height + 1
+        }
+        FiliAboutCard {
+            id: about
+            appName: "Réglages"
+            tagline: Fili.tr("The settings of this computer")
+            iconSource: "qrc:/qt/qml/Fili/Settings/icons/fili-settings.svg"
+        }
+        FiliTooltip { id: tooltip }
+    }
+}

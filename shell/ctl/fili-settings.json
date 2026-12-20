@@ -1,0 +1,135 @@
+{
+  "v": 1,
+  "app_id": "fili-settings",
+  "name": "Réglages",
+  "program": "fili-settings",
+  "ctl": "fili-settings ctl --pid %pid",
+  "commands": [
+    {
+      "verb": "action",
+      "args": "NAME [ARG]",
+      "summary": "Run a command of the window (the same names as its menu, plus the set-* changes)",
+      "reads": false
+    },
+    {
+      "verb": "state",
+      "summary": "JSON of the state of the window: open pane, what it shows, a change running, the last failure",
+      "reads": true
+    },
+    {
+      "verb": "actions",
+      "summary": "JSON list of the action names",
+      "reads": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "home",
+      "label": "Show All",
+      "keys": "Ctrl+L"
+    },
+    {
+      "name": "show-pane",
+      "args": "PANE"
+    },
+    {
+      "name": "search",
+      "label": "Search",
+      "keys": "Ctrl+F",
+      "args": "[TEXT]"
+    },
+    {
+      "name": "back",
+      "label": "Back",
+      "keys": "Ctrl+["
+    },
+    {
+      "name": "forward",
+      "label": "Forward",
+      "keys": "Ctrl+]"
+    },
+    {
+      "name": "refresh",
+      "label": "Read Again",
+      "keys": "Ctrl+R"
+    },
+    {
+      "name": "set-theme",
+      "args": "THEME_ID"
+    },
+    {
+      "name": "set-mode",
+      "args": "MODE"
+    },
+    {
+      "name": "set-accent",
+      "args": "ACCENT"
+    },
+    {
+      "name": "set-window-part",
+      "args": "PART STATE"
+    },
+    {
+      "name": "set-language",
+      "args": "CODE"
+    },
+    {
+      "name": "set-power-mode",
+      "args": "MODE"
+    },
+    {
+      "name": "set-idle",
+      "args": "SOURCE LOCK SCREEN_OFF SLEEP"
+    },
+    {
+      "name": "set-update-channel",
+      "args": "CHANNEL"
+    },
+    {
+      "name": "set-auto-update",
+      "args": "STATE"
+    },
+    {
+      "name": "set-auto-update-option",
+      "args": "KEY VALUE"
+    },
+    {
+      "name": "about",
+      "label": "About Réglages"
+    },
+    {
+      "name": "toggle-header",
+      "label": "Show Header"
+    },
+    {
+      "name": "toggle-footer",
+      "label": "Show Status Bar"
+    },
+    {
+      "name": "attention",
+      "args": "[TEXT]"
+    },
+    {
+      "name": "attention-clear"
+    },
+    {
+      "name": "debug",
+      "label": "Debug Logs",
+      "keys": "Ctrl+Shift+L"
+    },
+    {
+      "name": "toggle-window-buttons",
+      "label": "Show Window Buttons"
+    },
+    {
+      "name": "window-actions",
+      "label": "Window Actions…",
+      "keys": "Ctrl+Shift+W"
+    },
+    {
+      "name": "close",
+      "label": "Close Window",
+      "keys": "Ctrl+W"
+    }
+  ]
+}

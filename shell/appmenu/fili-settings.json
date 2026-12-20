@@ -1,0 +1,104 @@
+{
+ "name": "Réglages",
+ "app": [
+  {
+   "label": "About Réglages",
+   "exec": "fili-settings ctl --pid %pid action about"
+  }
+ ],
+ "window": [
+  {
+   "label": "Window Actions…",
+   "exec": "fili-settings ctl --pid %pid action window-actions",
+   "keys": "Ctrl+Shift+W"
+  },
+  {
+   "label": "Show Window Buttons",
+   "exec": "fili-settings ctl --pid %pid action toggle-window-buttons"
+  },
+  {
+   "label": "Show Header",
+   "exec": "fili-settings ctl --pid %pid action toggle-header"
+  },
+  {
+   "label": "Show Status Bar",
+   "exec": "fili-settings ctl --pid %pid action toggle-footer"
+  }
+ ],
+ "menus": [
+  {
+   "label": "File",
+   "children": [
+    {
+     "label": "Close Window",
+     "exec": "fili-settings ctl --pid %pid action close",
+     "keys": "Ctrl+W"
+    }
+   ]
+  },
+  {
+   "label": "View",
+   "children": [
+    {
+     "label": "Show All",
+     "exec": "fili-settings ctl --pid %pid action home",
+     "keys": "Ctrl+L"
+    },
+    {
+     "label": "Back",
+     "exec": "fili-settings ctl --pid %pid action back",
+     "keys": "Ctrl+["
+    },
+    {
+     "label": "Forward",
+     "exec": "fili-settings ctl --pid %pid action forward",
+     "keys": "Ctrl+]"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Appearance",
+     "exec": "fili-settings ctl --pid %pid action show-pane appearance"
+    },
+    {
+     "label": "Language",
+     "exec": "fili-settings ctl --pid %pid action show-pane language"
+    },
+    {
+     "label": "Energy",
+     "exec": "fili-settings ctl --pid %pid action show-pane energy"
+    },
+    {
+     "label": "Updates",
+     "exec": "fili-settings ctl --pid %pid action show-pane updates"
+    },
+    {
+     "label": "Storage & Sync",
+     "exec": "fili-settings ctl --pid %pid action show-pane sync"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Search",
+     "exec": "fili-settings ctl --pid %pid action search",
+     "keys": "Ctrl+F"
+    },
+    {
+     "label": "Read Again",
+     "exec": "fili-settings ctl --pid %pid action refresh",
+     "keys": "Ctrl+R"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Debug Logs",
+     "exec": "fili-settings ctl --pid %pid action debug",
+     "keys": "Ctrl+Shift+L"
+    }
+   ]
+  }
+ ]
+}
