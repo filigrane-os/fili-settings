@@ -12,6 +12,7 @@ has() { case "$1" in *"$2"*) ;; *) fail "expected $2 in: $1" ;; esac; }
 
 has "$("$bin" get appearance)" '"mode":"dark"'
 has "$("$bin" get appearance)" '"accents":["default","ardoise"'
+has "$("$bin" get appearance)" '"sauge":["#a3bfa8"'
 has "$("$bin" get energy)" '"ac":{"lock":300,"screen_off":300,"sleep":0}'
 has "$("$bin" get energy)" '"battery":true'
 has "$("$bin" get updates)" '"channel":"stable"'
