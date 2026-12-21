@@ -119,4 +119,47 @@ if "$bin" set set-assistant-options 'claude $(id)' 2>/dev/null; then fail "optio
 echo test > "$FAKE_STATE/refuse"
 if err=$("$bin" set set-update-channel test 2>&1); then fail "a refused channel succeeded"; fi
 has "$err" "the channel of the packages was not changed"
+# P4: Sound, Bluetooth, Keyboard, Displays, Wi-Fi, Firewall
+has "$("$bin" get sound)" '"default":true,"id":75,"muted":false,"name":"MacBook Pro Speakers","node":"speakers","volume":40'
+has "$("$bin" get bluetooth)" '"battery":80,"connected":false'
+has "$("$bin" get keyboard)" '"current":{"layout":"fr,us","options":"compose:caps","variant":"bepo_afnor,"}'
+has "$("$bin" get keyboard)" '"variants":{"fr":[{"id":"bepo_afnor"'
+has "$("$bin" get displays)" '"name":"eDP-1","on":true,"refresh":60.0,"scale":1.75'
+has "$("$bin" get displays)" '"saved":"changed"'
+has "$("$bin" get network)" '"connected":true,"known":true,"security":"psk","signal":100,"ssid":"Home"'
+has "$("$bin" get firewall)" '"mode":"medium"'
+"$bin" set set-sound-output 80
+"$bin" set set-volume output 65
+"$bin" set set-mute output on
+"$bin" set set-bluetooth-device connect AA:00:00:00:00:01
+"$bin" set set-bluetooth off
+"$bin" set set-keyboard us,fr ,bepo_afnor
+"$bin" set set-display-scale eDP-1 2
+"$bin" set set-display save
+"$bin" set set-wifi connect Café de la gare
+"$bin" set set-firewall-mode strict
+"$bin" set set-firewall off
+has "$("$bin" get sound)" '"default":true,"id":80,"muted":false,"name":"USB Headset"'
+has "$("$bin" get sound)" '"muted":true,"name":"MacBook Pro Speakers","node":"speakers","volume":65'
+has "$("$bin" get bluetooth)" '"powered":false'
+has "$("$bin" get bluetooth)" '"connected":true'
+has "$("$bin" get keyboard)" '"layout":"us,fr","options":"compose:caps","variant":",bepo_afnor"'
+has "$("$bin" get displays)" '"scale":2'
+has "$("$bin" get displays)" '"saved":"saved"'
+has "$("$bin" get network)" '"connected":true,"known":false,"security":"open","signal":50,"ssid":"Café de la gare"'
+has "$("$bin" get firewall)" '"loaded":false,"missing":[],"mode":"strict","off":true'
+"$bin" set set-bluetooth-device forget AA:00:00:00:00:01
+has "$("$bin" get bluetooth)" '"devices":[]'
+
+: > "$FAKE_STATE/calls"
+for bad in "set-volume output 200" "set-sound-output @DEFAULT@" "set-bluetooth-device connect 00:11" "set-keyboard fr;us" \
+    "set-display-scale eDP-1 9" "set-wifi connect -x" "set-firewall unload" "set-firewall-mode paranoid"; do
+    # shellcheck disable=SC2086
+    if "$bin" set $bad 2>/dev/null; then fail "accepted: $bad"; fi
+done
+[ ! -s "$FAKE_STATE/calls" ] || fail "a refused value ran: $(cat "$FAKE_STATE/calls")"
+if err=$("$bin" set set-bluetooth-device connect AA:00:00:00:00:09 2>&1); then fail "an unreachable device connected"; fi
+has "$err" "could not connect AA:00:00:00:00:09"
+if err=$("$bin" set set-keyboard zz 2>&1); then fail "an unknown layout was set"; fi
+has "$err" "unknown keyboard layout: zz"
 echo "tests/commands.sh: ok"

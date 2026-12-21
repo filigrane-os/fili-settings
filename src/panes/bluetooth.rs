@@ -40,7 +40,11 @@ mod tests {
             command("set-bluetooth-device", "forget AA:00:00:00:00:0b").unwrap(),
             ["fili-bt", "forget", "AA:00:00:00:00:0b"]
         );
-        for (s, v) in [("set-bluetooth", "maybe"), ("set-bluetooth-device", "connect AA:00"), ("set-bluetooth-device", "trust AA:00:00:00:00:01")] {
+        for (s, v) in [
+            ("set-bluetooth", "maybe"),
+            ("set-bluetooth-device", "connect AA:00"),
+            ("set-bluetooth-device", "trust AA:00:00:00:00:01"),
+        ] {
             assert!(command(s, v).is_err(), "{s} {v:?}");
         }
     }

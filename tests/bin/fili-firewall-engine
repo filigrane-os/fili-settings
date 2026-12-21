@@ -2,8 +2,8 @@
 # Fake fili-firewall-engine: on or off, and its mode
 . "$(dirname "$0")/fake.sh"
 case "$1" in
-    status) echo "{\"loaded\":$(get loaded true),\"off\":$(get off false),\"mode\":\"$(get mode medium)\",\"rules\":6,\"missing\":[]}" ;;
-    on) put loaded true; put off false ;;
-    off) put loaded false; put off true ;;
-    mode) put mode "$2" ;;
+    status) echo "{\"loaded\":$(get fw_loaded true),\"off\":$(get fw_off false),\"mode\":\"$(get fw_mode medium)\",\"rules\":6,\"missing\":[]}" ;;
+    on) put fw_loaded true; put fw_off false ;;
+    off) put fw_loaded false; put fw_off true ;;
+    mode) put fw_mode "$2" ;;
 esac

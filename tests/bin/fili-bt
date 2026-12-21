@@ -6,8 +6,8 @@ case "$1" in
     list)
         dev=""
         [ -f "$FAKE_STATE/forgot" ] || dev="{\"address\":\"AA:00:00:00:00:01\",\"name\":\"Headphones\",\"icon\":\"audio-headset\",\"paired\":true,\"trusted\":true,\"connected\":$(get connected false),\"battery\":80}"
-        echo "{\"available\":true,\"powered\":$(get powered true),\"discovering\":false,\"devices\":[$dev]}" ;;
-    power) put powered "$([ "$2" = on ] && echo true || echo false)" ;;
+        echo "{\"available\":true,\"powered\":$(get bt_powered true),\"discovering\":false,\"devices\":[$dev]}" ;;
+    power) put bt_powered "$([ "$2" = on ] && echo true || echo false)" ;;
     connect) [ "$2" = AA:00:00:00:00:09 ] && { echo "fili-bt: could not connect $2" >&2; exit 1; }; put connected true ;;
     disconnect) put connected false ;;
     forget) put forgot 1 ;;

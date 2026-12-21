@@ -9,7 +9,9 @@ pub const PANE: Pane = Pane { id: "keyboard", settings: &["set-keyboard"], comma
 
 /// A list of xkb names: "fr,us", "bepo_afnor," (an empty item is the default variant)
 fn names(v: &str) -> bool {
-    !v.is_empty() && v.len() <= 128 && v.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | ',' | '-'))
+    !v.is_empty()
+        && v.len() <= 128
+        && v.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | ',' | '-'))
 }
 
 fn command(setting: &str, value: &str) -> Option<Vec<String>> {

@@ -35,7 +35,8 @@ fn read() -> Value {
         .map(|o| {
             o.values()
                 .map(|s| {
-                    let mode = s["current_mode"].as_u64().and_then(|i| s["modes"].get(i as usize)).cloned().unwrap_or(Value::Null);
+                    let mode =
+                        s["current_mode"].as_u64().and_then(|i| s["modes"].get(i as usize)).cloned().unwrap_or(Value::Null);
                     json!({
                         "name": s["name"], "make": s["make"], "model": s["model"],
                         "on": !s["logical"].is_null(),
@@ -60,7 +61,12 @@ mod tests {
     fn changes() {
         assert_eq!(command("set-display-scale", "eDP-1 1.5").unwrap(), ["niri", "msg", "output", "eDP-1", "scale", "1.5"]);
         assert_eq!(command("set-display", "save").unwrap(), ["display-save"]);
-        for (s, v) in [("set-display-scale", "eDP-1 9"), ("set-display-scale", "eDP;1 1"), ("set-display-scale", "eDP-1 1e0"), ("set-display", "off")] {
+        for (s, v) in [
+            ("set-display-scale", "eDP-1 9"),
+            ("set-display-scale", "eDP;1 1"),
+            ("set-display-scale", "eDP-1 1e0"),
+            ("set-display", "off"),
+        ] {
             assert!(command(s, v).is_err(), "{s} {v:?}");
         }
     }

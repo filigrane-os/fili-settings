@@ -5,12 +5,8 @@ use super::Pane;
 use crate::commands::{json_of, line};
 use serde_json::{Value, json};
 
-pub const PANE: Pane = Pane {
-    id: "sound",
-    settings: &["set-sound-output", "set-sound-input", "set-volume", "set-mute"],
-    command,
-    read,
-};
+pub const PANE: Pane =
+    Pane { id: "sound", settings: &["set-sound-output", "set-sound-input", "set-volume", "set-mute"], command, read };
 
 /// A device id of wpctl, or the default output or input
 fn target(v: &str) -> bool {
@@ -46,7 +42,9 @@ mod tests {
         assert_eq!(command("set-sound-output", "75").unwrap(), ["fili-sound", "default", "75"]);
         assert_eq!(command("set-volume", "output 40").unwrap(), ["fili-sound", "volume", "output", "40"]);
         assert_eq!(command("set-mute", "52 on").unwrap(), ["fili-sound", "mute", "52", "on"]);
-        for (s, v) in [("set-volume", "output 151"), ("set-volume", "@DEFAULT@ 3"), ("set-sound-input", "x"), ("set-mute", "output maybe")] {
+        for (s, v) in
+            [("set-volume", "output 151"), ("set-volume", "@DEFAULT@ 3"), ("set-sound-input", "x"), ("set-mute", "output maybe")]
+        {
             assert!(command(s, v).is_err(), "{s} {v:?}");
         }
     }

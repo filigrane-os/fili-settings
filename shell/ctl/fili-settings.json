@@ -254,6 +254,54 @@
       "name": "close",
       "label": "Close Window",
       "keys": "Ctrl+W"
+    },
+    {
+      "name": "set-sound-output",
+      "args": "ID"
+    },
+    {
+      "name": "set-sound-input",
+      "args": "ID"
+    },
+    {
+      "name": "set-volume",
+      "args": "DEVICE PERCENT"
+    },
+    {
+      "name": "set-mute",
+      "args": "DEVICE STATE"
+    },
+    {
+      "name": "set-bluetooth",
+      "args": "STATE"
+    },
+    {
+      "name": "set-bluetooth-device",
+      "args": "VERB ADDRESS"
+    },
+    {
+      "name": "set-keyboard",
+      "args": "LAYOUTS [VARIANTS]"
+    },
+    {
+      "name": "set-display-scale",
+      "args": "OUTPUT SCALE"
+    },
+    {
+      "name": "set-display",
+      "args": "VERB"
+    },
+    {
+      "name": "set-wifi",
+      "args": "VERB [SSID]"
+    },
+    {
+      "name": "set-firewall",
+      "args": "STATE"
+    },
+    {
+      "name": "set-firewall-mode",
+      "args": "MODE"
     }
   ]
 }
