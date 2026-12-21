@@ -3,4 +3,4 @@
 use super::Pane;
 use serde_json::json;
 
-pub const PANE: Pane = Pane { id: "sync", settings: &[], command: |_, _| None, read: || json!({}) };
+pub const PANE: Pane = Pane { id: "sync", needs: &[], settings: &[], command: |_, _| None, read: || json!({}) };

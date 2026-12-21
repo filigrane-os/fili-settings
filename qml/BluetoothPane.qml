@@ -103,6 +103,7 @@ Column {
         title: Fili.tr("Bluetooth")
         PaneRow {
             label: pane.available ? (pane.powered ? Fili.tr("Bluetooth is on") : Fili.tr("Bluetooth is off"))
+                                  : pane.v && pane.v.failed ? Fili.tr("fili-bt does not answer: the Bluetooth devices cannot be read.")
                                   : Fili.tr("This computer has no Bluetooth controller.")
             active: pane.available
             Row {

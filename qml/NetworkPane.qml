@@ -32,7 +32,8 @@ Column {
     PaneSection {
         title: Fili.tr("Wi-Fi")
         PaneRow {
-            label: !pane.available ? Fili.tr("This computer has no Wi-Fi, or iwd is not running.")
+            label: !pane.available ? (pane.v && pane.v.failed ? Fili.tr("fili-net does not answer: the networks cannot be read.")
+                                                   : Fili.tr("This computer has no Wi-Fi, or iwd is not running."))
                  : pane.current ? Fili.tr("Connected to %1").replace("%1", pane.current.ssid)
                  : pane.powered ? Fili.tr("Not connected") : Fili.tr("Wi-Fi is off")
             note: pane.current ? pane.detail(pane.current) : ""

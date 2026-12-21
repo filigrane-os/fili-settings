@@ -5,8 +5,13 @@ use super::Pane;
 use crate::commands::{ident, line, output};
 use serde_json::{Value, json};
 
-pub const PANE: Pane =
-    Pane { id: "defaults", settings: &["set-default-app", "set-editor-add", "set-editor-remove"], command, read };
+pub const PANE: Pane = Pane {
+    id: "defaults",
+    needs: &["fili-defaults"],
+    settings: &["set-default-app", "set-editor-add", "set-editor-remove"],
+    command,
+    read,
+};
 
 fn desktop(v: &str) -> bool {
     ident(v) && v.ends_with(".desktop")

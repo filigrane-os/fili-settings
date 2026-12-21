@@ -6,6 +6,9 @@ case "${1:-get}" in
     dark | light) put mode "$1" ;;
     accent) if [ -z "${2:-}" ]; then get accent default; else put accent "$2"; fi ;;
     use) case "$2" in filigrane | contraste | papier) put theme "$2"; put accent default ;; *) echo "unknown theme: $2 (fili-theme list)" >&2; exit 2 ;; esac ;;
+    fonts) printf 'DejaVu Sans\nInter\nJost\n' ;;
+    font) put font "$2" ;;
+    icons) if [ -z "${2:-}" ]; then get icons theme; else put icons "$2"; fi ;;
     header | footer | attention) if [ -z "${2:-}" ]; then get "$1" on; else put "$1" "$2"; fi ;;
     list)
         cur=$(get theme filigrane)

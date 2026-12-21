@@ -1,7 +1,8 @@
 // Displays: the screens side by side, each with its resolution and its scale, and whether this layout is kept for the next
 // time these screens are plugged. Reads `niri msg -j outputs` and `display-save status`; a change of scale runs `niri msg
 // output NAME scale X` (at once), `display-save` keeps the layout. Resolution, rotation, position and turning a screen off
-// stay in the displays panel of the bar, which takes a change back after 15 seconds unless it is confirmed.
+// stay in the displays panel of the bar, which takes a change back after 15 seconds unless it is confirmed. The brightness
+// of the built-in screen (`brightnessctl`) and the night light (`bar-toggle night get|off|auto|on`) are in their own section.
 import QtQuick
 import Fili.Settings
 import Fili.UI
@@ -105,6 +106,37 @@ Column {
             font.family: FiliTheme.font
             font.pixelSize: FiliTheme.sizeSmall
             color: FiliTheme.textSecondary
+        }
+    }
+
+    PaneSection {
+        title: Fili.tr("Brightness and Night Light")
+        visible: pane.v !== null
+        PaneRow {
+            label: Fili.tr("Brightness")
+            visible: pane.v !== null && pane.v.brightness !== null && pane.v.brightness !== undefined
+            PercentSlider {
+                percent: pane.v && pane.v.brightness ? pane.v.brightness : 0
+                min: 1
+                enabledState: !pane.busy
+                accessibleName: Fili.tr("Brightness")
+                onChosen: p => pane.host.set("set-brightness", String(p))
+            }
+        }
+        PaneRow {
+            id: nightRow
+            label: Fili.tr("Night light")
+            readonly property bool known: pane.v !== null && pane.v.night !== null && pane.v.night !== "old"
+            note: pane.v && pane.v.night === "old" ? Fili.tr("This version of FILIGRANE cannot tell its state: update FILIGRANE (./bootstrap.sh).")
+                                                   : Fili.tr("A warmer tint in the evening: by the sun, or all the time.")
+            active: !pane.busy && known
+            FiliSelect {
+                width: 220
+                model: [{ label: Fili.tr("Off"), value: "off" }, { label: Fili.tr("From sunset to sunrise"), value: "auto" }, { label: Fili.tr("Always on"), value: "on" }]
+                current: pane.v && pane.v.night ? pane.v.night : "off"
+                enabledState: !pane.busy && nightRow.known
+                onPicked: value => { if (value !== current) pane.host.set("set-night-light", value); }
+            }
         }
     }
 

@@ -5,8 +5,13 @@ use super::Pane;
 use crate::commands::{json_of, line};
 use serde_json::{Value, json};
 
-pub const PANE: Pane =
-    Pane { id: "sound", settings: &["set-sound-output", "set-sound-input", "set-volume", "set-mute"], command, read };
+pub const PANE: Pane = Pane {
+    id: "sound",
+    needs: &["fili-sound"],
+    settings: &["set-sound-output", "set-sound-input", "set-volume", "set-mute"],
+    command,
+    read,
+};
 
 /// A device id of wpctl, or the default output or input
 fn target(v: &str) -> bool {
@@ -30,7 +35,7 @@ fn command(setting: &str, value: &str) -> Option<Vec<String>> {
 
 fn read() -> Value {
     let status = json_of(&["fili-sound", "status", "--json"]);
-    if status.is_null() { json!({ "available": false, "outputs": [], "inputs": [] }) } else { status }
+    if status.is_null() { json!({ "available": false, "failed": true, "outputs": [], "inputs": [] }) } else { status }
 }
 
 #[cfg(test)]

@@ -70,6 +70,26 @@
       "args": "PART STATE"
     },
     {
+      "name": "set-font",
+      "args": "FAMILY"
+    },
+    {
+      "name": "set-app-icons",
+      "args": "WHICH"
+    },
+    {
+      "name": "set-brightness",
+      "args": "PERCENT"
+    },
+    {
+      "name": "set-night-light",
+      "args": "STATE"
+    },
+    {
+      "name": "set-keyboard-backlight",
+      "args": "PERCENT"
+    },
+    {
       "name": "set-language",
       "args": "CODE"
     },

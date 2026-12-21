@@ -5,7 +5,7 @@ use super::Pane;
 use crate::commands::{json_of, line, text_arg};
 use serde_json::{Value, json};
 
-pub const PANE: Pane = Pane { id: "network", settings: &["set-wifi"], command, read };
+pub const PANE: Pane = Pane { id: "network", needs: &["fili-net"], settings: &["set-wifi"], command, read };
 
 fn command(setting: &str, value: &str) -> Option<Vec<String>> {
     if setting != "set-wifi" {
@@ -23,7 +23,7 @@ fn command(setting: &str, value: &str) -> Option<Vec<String>> {
 
 fn read() -> Value {
     let list = json_of(&["fili-net", "list"]);
-    if list.is_null() { json!({ "device": "", "powered": false, "networks": [] }) } else { list }
+    if list.is_null() { json!({ "device": "", "failed": true, "powered": false, "networks": [] }) } else { list }
 }
 
 #[cfg(test)]

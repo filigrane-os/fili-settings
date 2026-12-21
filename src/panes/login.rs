@@ -4,8 +4,13 @@ use super::Pane;
 use crate::commands::{fields, json_of, line, on_off, text_arg};
 use serde_json::Value;
 
-pub const PANE: Pane =
-    Pane { id: "login", settings: &["set-login-add", "set-login-edit", "set-login-remove", "set-login-item"], command, read };
+pub const PANE: Pane = Pane {
+    id: "login",
+    needs: &["fili-login"],
+    settings: &["set-login-add", "set-login-edit", "set-login-remove", "set-login-item"],
+    command,
+    read,
+};
 
 fn id(v: &str) -> bool {
     !v.is_empty()

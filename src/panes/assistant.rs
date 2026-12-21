@@ -7,6 +7,7 @@ use serde_json::Value;
 
 pub const PANE: Pane = Pane {
     id: "assistant",
+    needs: &["fili-assistant"],
     settings: &["set-assistant-agent", "set-assistant-model", "set-assistant-quick-model", "set-assistant-options"],
     command,
     read,

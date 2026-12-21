@@ -91,7 +91,8 @@ Column {
         width: pane.width
         visible: pane.v !== null && !pane.available
         wrapMode: Text.Wrap
-        text: Fili.tr("No sound server answers: PipeWire is not running in this session.")
+        text: pane.v && pane.v.failed ? Fili.tr("fili-sound does not answer: the sound devices cannot be read.")
+                                      : Fili.tr("No sound server answers: PipeWire is not running in this session.")
         font.family: FiliTheme.font
         font.pixelSize: FiliTheme.sizeSmall
         color: FiliTheme.textSecondary

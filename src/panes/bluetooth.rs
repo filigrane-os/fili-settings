@@ -5,7 +5,8 @@ use super::Pane;
 use crate::commands::{json_of, line};
 use serde_json::{Value, json};
 
-pub const PANE: Pane = Pane { id: "bluetooth", settings: &["set-bluetooth", "set-bluetooth-device"], command, read };
+pub const PANE: Pane =
+    Pane { id: "bluetooth", needs: &["fili-bt"], settings: &["set-bluetooth", "set-bluetooth-device"], command, read };
 
 /// AA:BB:CC:DD:EE:FF
 fn address(v: &str) -> bool {
@@ -25,7 +26,7 @@ fn command(setting: &str, value: &str) -> Option<Vec<String>> {
 
 fn read() -> Value {
     let list = json_of(&["fili-bt", "list", "--json"]);
-    if list.is_null() { json!({ "available": false, "powered": false, "devices": [] }) } else { list }
+    if list.is_null() { json!({ "available": false, "failed": true, "powered": false, "devices": [] }) } else { list }
 }
 
 #[cfg(test)]

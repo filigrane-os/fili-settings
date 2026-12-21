@@ -5,8 +5,13 @@ use super::Pane;
 use crate::commands::{find, json_of, line};
 use serde_json::{Value, json};
 
-pub const PANE: Pane =
-    Pane { id: "lock", settings: &["set-unlock-sign", "set-unlock-fingerprint", "set-sign-clear"], command, read };
+pub const PANE: Pane = Pane {
+    id: "lock",
+    needs: &["fili-lock-auth"],
+    settings: &["set-unlock-sign", "set-unlock-fingerprint", "set-sign-clear"],
+    command,
+    read,
+};
 
 fn command(setting: &str, value: &str) -> Option<Vec<String>> {
     let state = |v: &str| match v {

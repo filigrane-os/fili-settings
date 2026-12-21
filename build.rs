@@ -30,6 +30,8 @@ fn main() {
         "fonts/JetBrainsMono-Variable.ttf",
         "fonts/FiliIcons.ttf",
         "icons/fili-settings.svg",
+        "brand/filigrane-empile-clair.svg",
+        "brand/filigrane-empile-sombre.svg",
     ])
     .qt_module("Quick")
     .files(["src/bridge.rs"])

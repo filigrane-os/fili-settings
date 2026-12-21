@@ -110,6 +110,20 @@ Column {
     }
 
     PaneSection {
+        title: Fili.tr("Backlight")
+        visible: pane.v !== null && pane.v.backlight !== null && pane.v.backlight !== undefined
+        PaneRow {
+            label: Fili.tr("Brightness of the keys")
+            PercentSlider {
+                percent: pane.v && pane.v.backlight ? pane.v.backlight : 0
+                enabledState: !pane.busy
+                accessibleName: Fili.tr("Brightness of the keys")
+                onChosen: p => pane.host.set("set-keyboard-backlight", String(p))
+            }
+        }
+    }
+
+    PaneSection {
         title: Fili.tr("Try It")
         visible: pane.layouts.length > 0
         FiliTextField {

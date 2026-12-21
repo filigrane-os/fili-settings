@@ -4,8 +4,13 @@ use super::Pane;
 use crate::commands::{find, json_of, line};
 use serde_json::{Value, json};
 
-pub const PANE: Pane =
-    Pane { id: "updates", settings: &["set-update-channel", "set-auto-update", "set-auto-update-option"], command, read };
+pub const PANE: Pane = Pane {
+    id: "updates",
+    needs: &[],
+    settings: &["set-update-channel", "set-auto-update", "set-auto-update-option"],
+    command,
+    read,
+};
 
 fn command(setting: &str, value: &str) -> Option<Vec<String>> {
     match (setting, value.split_whitespace().collect::<Vec<_>>().as_slice()) {

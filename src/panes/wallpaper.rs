@@ -6,7 +6,7 @@ use crate::commands::{line, text_arg};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
-pub const PANE: Pane = Pane { id: "wallpaper", settings: &["set-wallpaper"], command, read };
+pub const PANE: Pane = Pane { id: "wallpaper", needs: &[], settings: &["set-wallpaper"], command, read };
 
 const IMAGES: [&str; 5] = ["png", "jpg", "jpeg", "webp", "avif"];
 

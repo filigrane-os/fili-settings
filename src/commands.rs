@@ -31,9 +31,32 @@ pub fn command(setting: &str, value: &str) -> Result<Vec<String>, String> {
     (pane.command)(setting, value.trim()).ok_or_else(|| format!("{setting}: invalid value {value:?}"))
 }
 
-/// What a pane shows, as JSON. A value the command could not give is null: the pane says it is unavailable.
+/// What a pane shows, as JSON. A value the command could not give is null: the pane says it is unavailable. A command
+/// that is not installed is listed in `missing` (when the value is an object), so that `get` tells it too.
 pub fn read(pane: &str) -> Value {
-    ALL.iter().find(|p| p.id == pane).map_or(Value::Object(Default::default()), |p| (p.read)())
+    let (mut value, missing) = read_checked(pane);
+    if let (Value::Object(o), false) = (&mut value, missing.is_empty()) {
+        o.insert("missing".into(), Value::from(missing));
+    }
+    value
+}
+
+/// What a pane shows, and the commands it needed that are not installed: the window says so instead of blaming what the
+/// command reads (a missing `fili-sound` is not a sound server that does not answer).
+pub fn read_checked(pane: &str) -> (Value, Vec<String>) {
+    MISSING.with(|m| m.borrow_mut().clear());
+    let value = ALL.iter().find(|p| p.id == pane).map_or(Value::Object(Default::default()), |p| (p.read)());
+    (value, MISSING.with(|m| std::mem::take(&mut *m.borrow_mut())))
+}
+
+/// Whether a missing command leaves the pane with nothing to show (one of its `needs`)
+pub fn blocking(pane: &str, missing: &[String]) -> bool {
+    ALL.iter().find(|p| p.id == pane).is_some_and(|p| missing.iter().any(|m| p.needs.contains(&m.as_str())))
+}
+
+thread_local! {
+    /// The commands a read needed and did not find, in the order they were asked for
+    static MISSING: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 // ---- Checks of values, shared by the panes ----------------------------------------------------------------------------
@@ -92,7 +115,15 @@ pub fn find(program: &str) -> Option<PathBuf> {
 
 /// What a command printed, trimmed, when it succeeded
 pub fn output(words: &[&str]) -> Option<String> {
-    let program = find(words[0])?;
+    let Some(program) = find(words[0]) else {
+        MISSING.with(|m| {
+            let mut m = m.borrow_mut();
+            if !m.iter().any(|p| p == words[0]) {
+                m.push(words[0].to_string());
+            }
+        });
+        return None;
+    };
     let out = Command::new(program).args(&words[1..]).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
@@ -143,6 +174,17 @@ mod tests {
         assert_eq!(pane_id("power"), Some("energy"));
         assert_eq!(pane_id("nothing"), None);
         assert_eq!(command("set-volume-of-the-moon", "3").unwrap_err(), "unknown setting: set-volume-of-the-moon");
+    }
+
+    #[test]
+    fn a_missing_command_is_named_not_blamed_on_what_it_reads() {
+        assert!(output(&["fili-settings-no-such-command", "status"]).is_none());
+        assert!(output(&["fili-settings-no-such-command", "list"]).is_none());
+        let missing = MISSING.with(|m| std::mem::take(&mut *m.borrow_mut()));
+        assert_eq!(missing, ["fili-settings-no-such-command"]);
+        assert!(blocking("sound", &["fili-sound".into()]));
+        assert!(!blocking("energy", &["fili-power-profile".into()]), "Energy still shows its delays");
+        assert!(!blocking("sound", &[]));
     }
 
     #[test]

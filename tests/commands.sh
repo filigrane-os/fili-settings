@@ -162,4 +162,39 @@ if err=$("$bin" set set-bluetooth-device connect AA:00:00:00:00:09 2>&1); then f
 has "$err" "could not connect AA:00:00:00:00:09"
 if err=$("$bin" set set-keyboard zz 2>&1); then fail "an unknown layout was set"; fi
 has "$err" "unknown keyboard layout: zz"
+
+# Appearance: the font and the icons; Displays: brightness and night light; Keyboard: the light of the keys
+has "$("$bin" get appearance)" '"fonts":["DejaVu Sans","Inter","Jost"]'
+has "$("$bin" get appearance)" '"icons":"theme"'
+has "$("$bin" get displays)" '"brightness":16'
+has "$("$bin" get displays)" '"night":"auto"'
+has "$("$bin" get keyboard)" '"backlight":20'
+"$bin" set set-font "DejaVu Sans"
+"$bin" set set-app-icons original
+"$bin" set set-brightness 55
+"$bin" set set-night-light on
+"$bin" set set-keyboard-backlight 0
+has "$(cat "$FAKE_STATE/font")" 'DejaVu Sans'
+has "$("$bin" get appearance)" '"icons":"original"'
+has "$("$bin" get displays)" '"brightness":55'
+has "$("$bin" get displays)" '"night":"on"'
+has "$("$bin" get keyboard)" '"backlight":0'
+for bad in "set-brightness 0" "set-night-light toggle" "set-keyboard-backlight 300" "set-app-icons blue"; do
+    # shellcheck disable=SC2086
+    if "$bin" set $bad 2>/dev/null; then fail "accepted: $bad"; fi
+done
+
+# An older bar-toggle (no `night get`) is never asked: it would take the question for a click
+mkdir -p "$FAKE_STATE/oldbin"
+for p in "$here"/bin/*; do [ "$(basename "$p")" = bar-toggle ] || ln -s "$p" "$FAKE_STATE/oldbin/"; done
+printf '#!/bin/sh\necho "bar-toggle $*" >> "$FAKE_STATE/calls"\n' > "$FAKE_STATE/oldbin/bar-toggle"; chmod +x "$FAKE_STATE/oldbin/bar-toggle"
+: > "$FAKE_STATE/calls"
+has "$(PATH="$FAKE_STATE/oldbin:/usr/bin:/bin" "$bin" get displays)" '"night":"old"'
+if grep -q "bar-toggle night" "$FAKE_STATE/calls"; then fail "an older bar-toggle was asked for the night light"; fi
+
+# A command that is not installed is named, never taken for what it reads (no sound server, no controller)
+mkdir -p "$FAKE_STATE/nobin"
+for p in "$here"/bin/*; do [ "$(basename "$p")" = fili-sound ] || ln -s "$p" "$FAKE_STATE/nobin/"; done
+for c in sh cat mkdir basename printf dirname; do ln -sf "$(command -v "$c")" "$FAKE_STATE/nobin/$c"; done
+has "$(PATH="$FAKE_STATE/nobin" "$bin" get sound)" '"missing":["fili-sound"]'
 echo "tests/commands.sh: ok"

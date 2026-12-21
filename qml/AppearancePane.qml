@@ -1,5 +1,5 @@
 // Appearance: the theme, light or dark, the accent colour and the parts of the windows. Reads `fili-theme list --json`,
-// `get`, `accent`, `header|footer|attention`; each change runs `fili-theme use|dark|light|accent|header…` (src/commands.rs).
+// `get`, `accent`, `header|footer|attention`, `fonts`, `icons`; each change runs `fili-theme use|dark|light|accent|header…` (src/commands.rs).
 import QtQuick
 import Fili.Settings
 import Fili.UI
@@ -190,6 +190,50 @@ Column {
                             onClicked: dots.pick(dot.modelData)
                         }
                     }
+                }
+            }
+        }
+    }
+
+    PaneSection {
+        title: Fili.tr("Text and icons")
+        PaneRow {
+            label: Fili.tr("System font")
+            note: Fili.tr("The shell, the fili-* applications and GTK windows.")
+            active: !pane.busy && pane.v !== null && pane.v.fonts !== null
+            // Families of `fili-theme fonts`; Jost is the default, the font in use is always in the list
+            FiliSelect {
+                readonly property string inUse: pane.v && pane.v.font ? pane.v.font : "Jost"
+                width: 220
+                model: {
+                    const names = (pane.v && pane.v.fonts ? pane.v.fonts : []).slice();
+                    for (const n of ["Jost", inUse])
+                        if (!names.includes(n))
+                            names.push(n);
+                    names.sort((a, b) => a.localeCompare(b));
+                    return names.map(n => ({ label: n === "Jost" ? n + " (" + Fili.tr("default") + ")" : n, value: n }));
+                }
+                current: inUse
+                enabledState: !pane.busy && pane.v !== null && pane.v.fonts !== null
+                onPicked: value => { if (value !== inUse) pane.host.set("set-font", value === "Jost" ? "default" : value); }
+            }
+        }
+        PaneRow {
+            label: Fili.tr("Application icons")
+            active: !pane.busy && pane.v !== null && pane.v.icons !== null
+            Row {
+                spacing: FiliTheme.space4
+                FiliRadioButton {
+                    label: Fili.tr("Theme colours")
+                    checked: pane.v !== null && pane.v.icons === "theme"
+                    enabledState: !pane.busy && pane.v !== null && pane.v.icons !== null
+                    onClicked: pane.host.set("set-app-icons", "theme")
+                }
+                FiliRadioButton {
+                    label: Fili.tr("Original")
+                    checked: pane.v !== null && pane.v.icons === "original"
+                    enabledState: !pane.busy && pane.v !== null && pane.v.icons !== null
+                    onClicked: pane.host.set("set-app-icons", "original")
                 }
             }
         }

@@ -5,7 +5,7 @@ use super::Pane;
 use crate::commands::{find, json_of, line};
 use serde_json::{Value, json};
 
-pub const PANE: Pane = Pane { id: "firewall", settings: &["set-firewall", "set-firewall-mode"], command, read };
+pub const PANE: Pane = Pane { id: "firewall", needs: &[], settings: &["set-firewall", "set-firewall-mode"], command, read };
 
 fn command(setting: &str, value: &str) -> Option<Vec<String>> {
     match (setting, value.trim()) {

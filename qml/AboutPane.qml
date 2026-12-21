@@ -31,15 +31,29 @@ Column {
         font.pixelSize: FiliTheme.sizeSmall
         color: FiliTheme.warning
     }
-    Text {
-        visible: pane.v !== null && pane.v.host !== undefined
+    // The stacked logo of FILIGRANE (brand/, in the binary: the pane looks the same where the distribution's files are not
+    // linked), light or dark like the About window of the shell, then the motto and the name of the computer
+    Column {
         width: parent.width
-        elide: Text.ElideRight
-        text: pane.v && pane.v.host ? pane.v.host : ""
-        font.family: FiliTheme.font
-        font.pixelSize: FiliTheme.size + 4
-        font.weight: FiliTheme.weightAccent
-        color: FiliTheme.text
+        spacing: FiliTheme.space2
+        Image {
+            anchors.horizontalCenter: parent.horizontalCenter
+            source: "qrc:/qt/qml/Fili/Settings/brand/filigrane-empile-" + (FiliTheme.light ? "clair" : "sombre") + ".svg"
+            sourceSize.width: 150
+            fillMode: Image.PreserveAspectFit
+            Accessible.role: Accessible.Graphic
+            Accessible.name: "FILIGRANE"
+        }
+        Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: Fili.tr("The OS that stays out of the way") + (pane.v && pane.v.host ? "  ·  " + pane.v.host : "")
+            font.family: FiliTheme.font
+            font.pixelSize: FiliTheme.size
+            font.weight: Font.Light
+            color: FiliTheme.textSecondary
+        }
     }
     Repeater {
         model: pane.sections

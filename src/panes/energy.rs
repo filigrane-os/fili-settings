@@ -4,7 +4,7 @@ use super::Pane;
 use crate::commands::{json_of, line, output, seconds};
 use serde_json::{Value, json};
 
-pub const PANE: Pane = Pane { id: "energy", settings: &["set-power-mode", "set-idle"], command, read };
+pub const PANE: Pane = Pane { id: "energy", needs: &[], settings: &["set-power-mode", "set-idle"], command, read };
 
 fn command(setting: &str, value: &str) -> Option<Vec<String>> {
     match (setting, value.split_whitespace().collect::<Vec<_>>().as_slice()) {

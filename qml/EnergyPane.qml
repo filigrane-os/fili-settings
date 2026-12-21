@@ -40,7 +40,8 @@ Column {
         }
         Text {
             width: parent.width
-            visible: pane.v !== null && !(pane.profile && pane.profile.available)
+            // A profile that could not be read (fili-power-profile missing: the window says so above) is not "no modes"
+            visible: pane.profile !== null && !pane.profile.available
             wrapMode: Text.Wrap
             text: Fili.tr("This computer offers no power modes.")
             font.family: FiliTheme.font

@@ -403,8 +403,15 @@ pub struct PanesRust {
     done: QString,
 }
 
-fn merged(values: &QString, pane: &str, read: serde_json::Value) -> QString {
+/// The values of every pane read so far, with this pane's new ones. `_missing` has, for each pane, the commands it needed
+/// that are not installed and whether the pane has nothing to show without them.
+fn merged(values: &QString, pane: &str, (read, missing): (serde_json::Value, Vec<String>)) -> QString {
     let mut all: serde_json::Value = serde_json::from_str(&values.to_string()).unwrap_or_else(|_| serde_json::json!({}));
+    all["_missing"][pane] = if missing.is_empty() {
+        serde_json::Value::Null
+    } else {
+        serde_json::json!({ "programs": missing, "blocking": commands::blocking(pane, &missing) })
+    };
     all[pane] = read;
     QString::from(&all.to_string())
 }
@@ -414,7 +421,7 @@ impl qobject::Panes {
         let Some(pane) = commands::pane_id(&pane.to_string()) else { return };
         let qt = self.qt_thread();
         std::thread::spawn(move || {
-            let read = commands::read(pane);
+            let read = commands::read_checked(pane);
             let _ = qt.queue(move |mut p| {
                 let values = merged(&p.values, pane, read);
                 p.as_mut().rust_mut().values = values;
@@ -442,7 +449,7 @@ impl qobject::Panes {
         let qt = self.qt_thread();
         std::thread::spawn(move || {
             let outcome = commands::run(&words);
-            let read = commands::read(pane);
+            let read = commands::read_checked(pane);
             let _ = qt.queue(move |mut p| {
                 let values = merged(&p.values, pane, read);
                 let mut state = p.as_mut().rust_mut();

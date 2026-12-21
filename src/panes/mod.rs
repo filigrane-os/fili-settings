@@ -28,6 +28,9 @@ mod workspaces;
 pub struct Pane {
     /// The id of `--pane`, `show-pane` and `get`, the page id of the Settings window of the shell
     pub id: &'static str,
+    /// The commands without which it has nothing to show: when one is not installed, the window says so in place of the
+    /// pane (the others it reads only leave a note)
+    pub needs: &'static [&'static str],
     /// The changes it offers (`set-theme`...)
     pub settings: &'static [&'static str],
     /// The command of a change (setting, value), None when the value is not one the pane could choose

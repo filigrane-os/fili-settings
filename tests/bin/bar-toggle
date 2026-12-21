@@ -1,6 +1,11 @@
 #!/bin/sh
-# Fake bar-toggle: `idle get|set` only (the real one toggles the automatic lock when called bare)
+# Fake bar-toggle: `idle get|set` and `night get|off|auto|on` only (the real ones toggle when called bare)
 . "$(dirname "$0")/fake.sh"
+if [ "$1" = night ]; then
+    # [ "$2" = get ]: what Réglages looks for before it asks (an older bar-toggle toggles on any word)
+    case "$2" in get) get night auto ;; off | auto | on) put night "$2" ;; *) exit 2 ;; esac
+    exit 0
+fi
 [ "$1" = idle ] || exit 2
 case "$2" in
     source) echo battery ;;

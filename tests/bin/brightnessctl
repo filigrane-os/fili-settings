@@ -1,0 +1,10 @@
+#!/bin/sh
+# Fake brightnessctl: `-m -c backlight` and `-m -d '*kbd_backlight'` read, `-q -c|-d X set N%` changes, kept in $FAKE_STATE
+. "$(dirname "$0")/fake.sh"
+case "$*" in
+    "-m -c backlight") echo "intel_backlight,backlight,2845,$(get screen 16)%,17777" ;;
+    "-m -d *kbd_backlight") echo ":white:kbd_backlight,leds,3000,$(get keys 20)%,14660" ;;
+    "-q -c backlight set "*%) v=${5%\%}; put screen "$v" ;;
+    "-q -d *kbd_backlight set "*%) v=${5%\%}; put keys "$v" ;;
+    *) echo "fake brightnessctl: $*" >&2; exit 2 ;;
+esac

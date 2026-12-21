@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 pub const PANE: Pane = Pane {
     id: "region",
+    needs: &["fili-region"],
     settings: &["set-format", "set-timezone", "set-auto-timezone", "set-network-time", "set-date-time"],
     command,
     read,

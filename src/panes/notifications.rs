@@ -7,6 +7,7 @@ use serde_json::Value;
 
 pub const PANE: Pane = Pane {
     id: "notifications",
+    needs: &["fili-shell"],
     settings: &[
         "set-dnd",
         "set-notify-fullscreen",

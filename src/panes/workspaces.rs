@@ -6,8 +6,13 @@ use super::Pane;
 use crate::commands::{fields, ident, json_of, line, text_arg};
 use serde_json::{Value, json};
 
-pub const PANE: Pane =
-    Pane { id: "workspaces", settings: &["set-numbering", "set-app-target", "set-app-layout", "set-app-forget"], command, read };
+pub const PANE: Pane = Pane {
+    id: "workspaces",
+    needs: &["fili-app-output"],
+    settings: &["set-numbering", "set-app-target", "set-app-layout", "set-app-forget"],
+    command,
+    read,
+};
 
 fn count(v: &str) -> bool {
     matches!(v.parse::<u8>(), Ok(1..=9))

@@ -39,7 +39,7 @@ ApplicationWindow {
         // Personal
         { id: "appearance", label: Fili.tr("Appearance"), icon: "palette", category: "personal", file: "AppearancePane",
           keywords: Fili.tr("theme dark light accent colour toolbar status bar window"),
-          changes: { "set-theme": Fili.tr("Theme"), "set-mode": Fili.tr("Appearance"), "set-accent": Fili.tr("Accent colour"), "set-window-part": Fili.tr("Windows") } },
+          changes: { "set-theme": Fili.tr("Theme"), "set-mode": Fili.tr("Appearance"), "set-accent": Fili.tr("Accent colour"), "set-window-part": Fili.tr("Windows"), "set-font": Fili.tr("System font"), "set-app-icons": Fili.tr("Application icons") } },
         { id: "language", label: Fili.tr("Language"), icon: "globe", category: "personal", file: "LanguagePane",
           keywords: Fili.tr("language translation locale"),
           changes: { "set-language": Fili.tr("Language") } },
@@ -70,10 +70,10 @@ ApplicationWindow {
           changes: { "set-bluetooth": Fili.tr("Bluetooth"), "set-bluetooth-device": Fili.tr("Device") } },
         { id: "keyboard", label: Fili.tr("Keyboard"), icon: "keyboard", category: "hardware", file: "KeyboardPane",
           keywords: Fili.tr("keyboard layout variant language input bepo azerty qwerty"),
-          changes: { "set-keyboard": Fili.tr("Keyboard layout") } },
+          changes: { "set-keyboard": Fili.tr("Keyboard layout"), "set-keyboard-backlight": Fili.tr("Keyboard backlight") } },
         { id: "displays", label: Fili.tr("Displays"), icon: "monitor", category: "hardware", file: "DisplaysPane",
-          keywords: Fili.tr("display screen monitor scale resolution size"),
-          changes: { "set-display-scale": Fili.tr("Scale"), "set-display": Fili.tr("Displays") } },
+          keywords: Fili.tr("display screen monitor scale resolution size brightness night light warm"),
+          changes: { "set-display-scale": Fili.tr("Scale"), "set-display": Fili.tr("Displays"), "set-brightness": Fili.tr("Brightness"), "set-night-light": Fili.tr("Night light") } },
         // Network
         { id: "network", label: Fili.tr("Wi-Fi"), icon: "wifi", category: "network", file: "NetworkPane",
           keywords: Fili.tr("network wifi wireless internet connection password"),
@@ -126,6 +126,10 @@ ApplicationWindow {
     // The tooltip of the window, for the panes: hint(item, text) on hover, hint(item, "") when the pointer leaves
     function hint(item, text) { if (text) tooltip.show(item, { text: text }); else tooltip.hide(item); }
     function valuesOf(id) { return values[id] !== undefined ? values[id] : null; }
+    // The commands a pane needed that are not installed ({programs, blocking}), null when none is missing
+    function missingOf(id) { return values._missing && values._missing[id] ? values._missing[id] : null; }
+    readonly property var missing: pane !== "" ? missingOf(pane) : null
+    readonly property bool blocked: missing !== null && missing.blocking
     function set(setting, value) {
         const why = panes.change(setting, value);
         refusal = why;
@@ -231,6 +235,11 @@ ApplicationWindow {
         "set-mode": { on: () => !win.busy, run: a => win.set("set-mode", a) },
         "set-accent": { on: () => !win.busy, run: a => win.set("set-accent", a) },
         "set-window-part": { on: () => !win.busy, run: a => win.set("set-window-part", a) },
+        "set-font": { on: () => !win.busy, run: a => win.set("set-font", a) },
+        "set-app-icons": { on: () => !win.busy, run: a => win.set("set-app-icons", a) },
+        "set-brightness": { on: () => !win.busy, run: a => win.set("set-brightness", a) },
+        "set-night-light": { on: () => !win.busy, run: a => win.set("set-night-light", a) },
+        "set-keyboard-backlight": { on: () => !win.busy, run: a => win.set("set-keyboard-backlight", a) },
         "set-language": { on: () => !win.busy, run: a => win.set("set-language", a) },
         "set-power-mode": { on: () => !win.busy, run: a => win.set("set-power-mode", a) },
         "set-idle": { on: () => !win.busy, run: a => win.set("set-idle", a) },
@@ -362,7 +371,9 @@ ApplicationWindow {
             FiliIconButton {
                 id: showAll
                 anchors { left: nav.right; leftMargin: FiliTheme.space2; verticalCenter: parent.verticalCenter }
-                name: "grid"
+                // The icon of the open pane, the same as its tile on the grid; the grid itself on the home page
+                // (scripts/check-header-icon.py)
+                name: win.current ? win.current.icon : "grid"
                 tip: Fili.tr("Show All")
                 hint: "Ctrl+L"
                 enabledState: win.pane !== ""
@@ -438,14 +449,29 @@ ApplicationWindow {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 contentWidth: width
-                contentHeight: loader.height + 2 * FiliTheme.space5
-                Loader {
-                    id: loader
+                contentHeight: paneColumn.height + 2 * FiliTheme.space5
+                Column {
+                    id: paneColumn
                     y: FiliTheme.space5
                     width: Math.min(600, paneView.width - 2 * FiliTheme.margin)
                     x: (paneView.width - width) / 2
-                    source: win.current ? Qt.resolvedUrl(win.current.file + ".qml") : ""
-                    onLoaded: { item.host = win; paneView.contentY = 0; }
+                    spacing: FiliTheme.space5
+                    // A command of the distribution is not installed: say which one and how to get it, never what it
+                    // would have read (no "PipeWire is not running" when only fili-sound is missing)
+                    MissingNote {
+                        width: parent.width
+                        visible: win.missing !== null
+                        programs: win.missing ? win.missing.programs : []
+                        blocking: win.blocked
+                        onRetry: panes.load(win.pane)
+                    }
+                    Loader {
+                        id: loader
+                        width: parent.width
+                        active: !win.blocked
+                        source: win.current ? Qt.resolvedUrl(win.current.file + ".qml") : ""
+                        onLoaded: { item.host = win; paneView.contentY = 0; }
+                    }
                 }
                 KineticScroll {}
             }
