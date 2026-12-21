@@ -39,21 +39,11 @@ Column {
         visible: pane.v === null || pane.v.installed
         title: Fili.tr("Update Channel")
         Note { text: Fili.tr("Which versions of Filigrane this computer receives. Changing it asks for an administrator password.") }
-        Repeater {
-            model: pane.channels
-            Column {
-                id: choice
-                required property var modelData
-                width: parent.width
-                spacing: FiliTheme.space1
-                FiliRadioButton {
-                    label: choice.modelData.label
-                    checked: pane.channel !== null && pane.channel.channel === choice.modelData.id
-                    enabledState: !pane.busy && pane.channel !== null
-                    onClicked: pane.host.set("set-update-channel", choice.modelData.id)
-                }
-                Note { leftPadding: 16 + FiliTheme.space2; text: choice.modelData.text }
-            }
+        ChoiceCards {
+            choices: pane.channels
+            current: pane.channel !== null ? pane.channel.channel : ""
+            enabledState: !pane.busy && pane.channel !== null
+            onPicked: id => pane.host.set("set-update-channel", id)
         }
         Note {
             visible: pane.channel !== null && pane.channel.mismatch !== null
@@ -77,34 +67,40 @@ Column {
                 onToggled: pane.host.set("set-auto-update", pane.autoOn ? "off" : "on")
             }
         }
-        PaneRow {
-            label: Fili.tr("Frequency")
-            active: pane.autoOn
-            FiliSelect {
-                width: 150
-                model: [{ label: Fili.tr("Every day"), value: "daily" }, { label: Fili.tr("Every week"), value: "weekly" }]
-                current: pane.auto !== null ? pane.auto.frequency : "daily"
-                enabledState: !pane.busy && pane.autoOn
-                onPicked: value => pane.host.set("set-auto-update-option", "frequency " + value)
-            }
-        }
-        Repeater {
-            model: [
-                { key: "idle", label: Fili.tr("Only while the computer is not in use") },
-                { key: "on_battery", label: Fili.tr("Also on battery") },
-                { key: "notify", label: Fili.tr("Notify me of what was installed") }
-            ]
+        // Depend on the switch above: indented under it
+        Column {
+            x: FiliTheme.space5
+            width: parent.width - x
+            spacing: FiliTheme.space2
             PaneRow {
-                id: option
-                required property var modelData
-                readonly property bool on: pane.auto !== null && pane.auto[modelData.key] === true
-                label: modelData.label
+                label: Fili.tr("Frequency")
                 active: pane.autoOn
-                FiliSwitch {
-                    label: option.label
-                    checked: option.on
-                    switchable: !pane.busy && pane.autoOn
-                    onToggled: pane.host.set("set-auto-update-option", option.modelData.key + " " + (option.on ? "false" : "true"))
+                FiliSelect {
+                    width: 150
+                    model: [{ label: Fili.tr("Every day"), value: "daily" }, { label: Fili.tr("Every week"), value: "weekly" }]
+                    current: pane.auto !== null ? pane.auto.frequency : "daily"
+                    enabledState: !pane.busy && pane.autoOn
+                    onPicked: value => pane.host.set("set-auto-update-option", "frequency " + value)
+                }
+            }
+            Repeater {
+                model: [
+                    { key: "idle", label: Fili.tr("Only while the computer is not in use") },
+                    { key: "on_battery", label: Fili.tr("Also on battery") },
+                    { key: "notify", label: Fili.tr("Notify me of what was installed") }
+                ]
+                PaneRow {
+                    id: option
+                    required property var modelData
+                    readonly property bool on: pane.auto !== null && pane.auto[modelData.key] === true
+                    label: modelData.label
+                    active: pane.autoOn
+                    FiliSwitch {
+                        label: option.label
+                        checked: option.on
+                        switchable: !pane.busy && pane.autoOn
+                        onToggled: pane.host.set("set-auto-update-option", option.modelData.key + " " + (option.on ? "false" : "true"))
+                    }
                 }
             }
         }

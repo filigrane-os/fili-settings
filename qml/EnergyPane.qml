@@ -31,29 +31,12 @@ Column {
 
     PaneSection {
         title: Fili.tr("Power Mode")
-        Repeater {
-            model: pane.profile && pane.profile.available ? pane.modes.filter(m => pane.profile.profiles.indexOf(m.id) >= 0) : []
-            Column {
-                id: mode
-                required property var modelData
-                width: parent.width
-                spacing: FiliTheme.space1
-                FiliRadioButton {
-                    label: mode.modelData.label
-                    checked: pane.profile.profile === mode.modelData.id
-                    enabledState: !pane.busy
-                    onClicked: pane.host.set("set-power-mode", mode.modelData.id)
-                }
-                Text {
-                    width: parent.width
-                    leftPadding: 16 + FiliTheme.space2
-                    wrapMode: Text.Wrap
-                    text: mode.modelData.text
-                    font.family: FiliTheme.font
-                    font.pixelSize: FiliTheme.sizeSmall
-                    color: FiliTheme.textSecondary
-                }
-            }
+        // The modes side by side, one card each with its sentence
+        ChoiceCards {
+            choices: pane.profile && pane.profile.available ? pane.modes.filter(m => pane.profile.profiles.indexOf(m.id) >= 0) : []
+            current: pane.profile ? pane.profile.profile : ""
+            enabledState: !pane.busy
+            onPicked: id => pane.host.set("set-power-mode", id)
         }
         Text {
             width: parent.width
@@ -66,40 +49,71 @@ Column {
         }
     }
 
-    Repeater {
-        model: [
-            { source: "ac", key: "ac", title: Fili.tr("On Power Adapter") },
-            { source: "battery", key: "on_battery", title: Fili.tr("On Battery") }
-        ]
-        PaneSection {
-            id: idle
-            required property var modelData
-            readonly property var times: pane.v ? pane.v[modelData.key] : null
-            visible: modelData.source === "ac" || (pane.v !== null && pane.v.battery)
-            title: pane.v !== null && pane.v.battery ? modelData.title : Fili.tr("When Not in Use")
-            function change(field, seconds) {
-                const t = Object.assign({}, times);
-                t[field] = seconds;
-                pane.host.set("set-idle", [modelData.source, t.lock, t.screen_off, t.sleep].join(" "));
-            }
+    // The delays in a table: a line per action, a column per source (the battery one only on a computer that has one)
+    PaneSection {
+        id: idle
+        readonly property bool battery: pane.v !== null && pane.v.battery === true
+        readonly property var sources: battery
+            ? [{ source: "ac", key: "ac", title: Fili.tr("On Power Adapter") }, { source: "battery", key: "on_battery", title: Fili.tr("On Battery") }]
+            : [{ source: "ac", key: "ac", title: "" }]
+        readonly property real labelWidth: Math.round(width * 0.42)
+        readonly property real cellWidth: (width - labelWidth - (sources.length - 1) * FiliTheme.space2) / sources.length
+        title: Fili.tr("When Not in Use")
+        function change(source, field, seconds) {
+            const t = Object.assign({}, pane.v[source.key]);
+            t[field] = seconds;
+            pane.host.set("set-idle", [source.source, t.lock, t.screen_off, t.sleep].join(" "));
+        }
+        Row {
+            visible: idle.battery
+            x: idle.labelWidth
+            spacing: FiliTheme.space2
             Repeater {
-                model: [
-                    { field: "lock", label: Fili.tr("Lock the screen after") },
-                    { field: "screen_off", label: Fili.tr("Turn the screen off after") },
-                    { field: "sleep", label: Fili.tr("Put the computer to sleep after") }
-                ]
-                PaneRow {
-                    id: delay
+                model: idle.sources
+                Text {
                     required property var modelData
-                    label: modelData.label
-                    active: idle.times !== null
+                    width: idle.cellWidth
+                    elide: Text.ElideRight
+                    text: modelData.title
+                    font.family: FiliTheme.font
+                    font.pixelSize: FiliTheme.sizeSmall
+                    color: FiliTheme.textSecondary
+                }
+            }
+        }
+        Repeater {
+            model: [
+                { field: "lock", label: Fili.tr("Lock the screen after") },
+                { field: "screen_off", label: Fili.tr("Turn the screen off after") },
+                { field: "sleep", label: Fili.tr("Put the computer to sleep after") }
+            ]
+            Row {
+                id: delay
+                required property var modelData
+                width: idle.width
+                spacing: FiliTheme.space2
+                Text {
+                    width: idle.labelWidth - FiliTheme.space2
+                    anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
+                    text: delay.modelData.label
+                    font.family: FiliTheme.font
+                    font.pixelSize: FiliTheme.size
+                    color: FiliTheme.text
+                }
+                Repeater {
+                    model: idle.sources
                     FiliSelect {
-                        width: 150
-                        model: pane.delays(idle.times ? idle.times[delay.modelData.field] : undefined)
-                        current: idle.times ? idle.times[delay.modelData.field] : null
+                        id: pick
+                        required property var modelData
+                        readonly property var times: pane.v ? pane.v[modelData.key] : null
+                        width: idle.cellWidth
+                        model: pane.delays(times ? times[delay.modelData.field] : undefined)
+                        current: times ? times[delay.modelData.field] : null
                         placeholder: "—"
-                        enabledState: !pane.busy && idle.times !== null
-                        onPicked: value => idle.change(delay.modelData.field, value)
+                        enabledState: !pane.busy && times !== null
+                        Accessible.name: delay.modelData.label + (modelData.title ? " (" + modelData.title + ")" : "")
+                        onPicked: value => idle.change(pick.modelData, delay.modelData.field, value)
                     }
                 }
             }

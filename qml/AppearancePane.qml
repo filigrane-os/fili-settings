@@ -13,80 +13,97 @@ Column {
     width: parent ? parent.width : 0
     spacing: FiliTheme.space5
 
+    readonly property string accent: v && v.accent ? v.accent : "default"
+    readonly property var accentNames: ({ "default": Fili.tr("Theme colour"), or: Fili.tr("Gold"), argent: Fili.tr("Silver"), cuivre: Fili.tr("Copper"), bleu: Fili.tr("Blue"), jaune: Fili.tr("Yellow"), voile: Fili.tr("Veil"), ardoise: Fili.tr("Slate"), sauge: Fili.tr("Sage"), sable: Fili.tr("Sand"), cendre: Fili.tr("Ash"), brume: Fili.tr("Mist") })
+
     function accentLabel(name) {
-        return name === "default" ? Fili.tr("Theme colour") : name.charAt(0).toUpperCase() + name.slice(1);
+        return accentNames[name] || name.charAt(0).toUpperCase() + name.slice(1);
     }
 
     PaneSection {
         title: Fili.tr("Theme")
-        Repeater {
-            model: pane.themes
-            Item {
-                id: theme
-                required property var modelData
-                readonly property var colours: pane.v && pane.v.mode === "light" && modelData.light ? modelData.light : modelData.dark
-                width: parent.width
-                height: Math.max(swatch.height, names.implicitHeight) + FiliTheme.space2
-                Accessible.role: Accessible.RadioButton
-                Accessible.name: modelData.name
-                Accessible.checked: modelData.current
+        // A card per theme, a miniature window in its own colours, as many in a row as the width holds
+        Flow {
+            id: grid
+            width: parent.width
+            spacing: FiliTheme.space2
+            readonly property int cols: Math.max(1, Math.floor((width + spacing) / (132 + spacing)))
+            readonly property real cell: (width - (cols - 1) * spacing) / cols
+            Repeater {
+                model: pane.themes
                 Rectangle {
-                    anchors { fill: parent; leftMargin: -FiliTheme.space2; rightMargin: -FiliTheme.space2 }
+                    id: card
+                    required property var modelData
+                    readonly property bool on: modelData.current === true
+                    readonly property var sw: (pane.v && pane.v.mode === "light" && modelData.light ? modelData.light : modelData.dark) || ({})
+                    width: grid.cell
+                    height: preview.height + name.implicitHeight + 2 * FiliTheme.space2 + FiliTheme.space1
                     radius: FiliTheme.radiusControl
-                    color: theme.modelData.current ? FiliTheme.selection : area.containsMouse ? FiliTheme.hoverFill : "transparent"
-                }
-                Rectangle {
-                    id: swatch
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 44
-                    height: 30
-                    radius: FiliTheme.radiusControl
-                    color: theme.colours ? theme.colours.background : FiliTheme.surface
-                    border.width: FiliTheme.borderWidth
-                    border.color: FiliTheme.divider
-                    Rectangle {
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 5 }
-                        height: 8
-                        radius: 2
-                        color: theme.colours ? theme.colours.surface : FiliTheme.surface
+                    color: on ? FiliTheme.selection : area.containsMouse ? FiliTheme.hoverFill : "transparent"
+                    border.width: on ? 2 : 0
+                    border.color: FiliTheme.accentColor
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: modelData.name
+                    Accessible.description: modelData.description || ""
+                    Accessible.checked: on
+                    Keys.onReturnPressed: { FiliHost.keyboard(); card.pick(); }
+                    Keys.onSpacePressed: { FiliHost.keyboard(); card.pick(); }
+                    function pick() {
+                        if (!pane.busy && !on)
+                            pane.host.set("set-theme", modelData.id);
                     }
+                    FocusRing { gap: 2 }
                     Rectangle {
-                        x: 6; y: 6; width: 8; height: 8; radius: 4
-                        color: theme.colours ? theme.colours.accent : FiliTheme.accentColor
+                        id: preview
+                        anchors { top: parent.top; left: parent.left; right: parent.right; margins: FiliTheme.space2 }
+                        height: Math.round(width * 0.62)
+                        radius: FiliTheme.radiusControl
+                        color: card.sw.background || FiliTheme.background
+                        border.width: FiliTheme.borderWidth
+                        border.color: card.sw.border || FiliTheme.border
+                        clip: true
+                        Rectangle {
+                            anchors { top: parent.top; bottom: parent.bottom; left: parent.left; margins: 1 }
+                            width: parent.width * 0.3
+                            radius: FiliTheme.radiusControl - 1
+                            color: card.sw.surface || FiliTheme.surface
+                        }
+                        Column {
+                            x: parent.width * 0.3 + FiliTheme.space2
+                            y: FiliTheme.space2
+                            width: parent.width * 0.7 - 2 * FiliTheme.space2
+                            spacing: FiliTheme.space1
+                            Rectangle { width: parent.width * 0.8; height: 4; radius: 2; color: card.sw.text || FiliTheme.text }
+                            Rectangle { width: parent.width * 0.55; height: 4; radius: 2; color: card.sw.text || FiliTheme.text; opacity: 0.55 }
+                            Rectangle { width: parent.width; height: 8; radius: 2; color: card.sw.text || FiliTheme.text; opacity: 0.12 }
+                        }
+                        Rectangle {
+                            anchors { right: parent.right; bottom: parent.bottom; margins: FiliTheme.space2 }
+                            width: parent.width * 0.26
+                            height: 9
+                            radius: 4
+                            color: card.sw.accent || FiliTheme.accentColor
+                        }
                     }
-                    Rectangle {
-                        x: 18; y: 8; width: 18; height: 3; radius: 1
-                        color: theme.colours ? theme.colours.text : FiliTheme.text
-                    }
-                }
-                Column {
-                    id: names
-                    anchors { left: swatch.right; leftMargin: FiliTheme.space3; right: parent.right; verticalCenter: parent.verticalCenter }
                     Text {
-                        width: parent.width
+                        id: name
+                        anchors { top: preview.bottom; topMargin: FiliTheme.space1; left: parent.left; right: parent.right; leftMargin: FiliTheme.space2; rightMargin: FiliTheme.space2 }
                         elide: Text.ElideRight
-                        text: theme.modelData.name
-                        font.family: FiliTheme.font
-                        font.pixelSize: FiliTheme.size
-                        font.weight: theme.modelData.current ? FiliTheme.weightAccent : Font.Normal
-                        color: FiliTheme.text
-                    }
-                    Text {
-                        width: parent.width
-                        visible: text !== ""
-                        wrapMode: Text.Wrap
-                        text: theme.modelData.description || ""
+                        text: card.modelData.name
                         font.family: FiliTheme.font
                         font.pixelSize: FiliTheme.sizeSmall
-                        color: FiliTheme.textSecondary
+                        font.weight: card.on ? FiliTheme.weightAccent : Font.Normal
+                        color: card.on ? FiliTheme.text : FiliTheme.textSecondary
                     }
-                }
-                MouseArea {
-                    id: area
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    enabled: !pane.busy && !theme.modelData.current
-                    onClicked: pane.host.set("set-theme", theme.modelData.id)
+                    MouseArea {
+                        id: area
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onContainsMouseChanged: pane.host.hint(card, containsMouse ? card.modelData.description || "" : "")
+                        onClicked: card.pick()
+                    }
                 }
             }
         }
@@ -123,13 +140,57 @@ Column {
         }
         PaneRow {
             label: Fili.tr("Accent colour")
-            note: Fili.tr("Choosing another theme brings back its own colour.")
-            FiliSelect {
-                width: 170
-                model: (pane.v && pane.v.accents ? pane.v.accents : ["default"]).map(a => ({ label: pane.accentLabel(a), value: a }))
-                current: pane.v && pane.v.accent ? pane.v.accent : "default"
-                enabledState: !pane.busy && pane.v !== null && pane.v.accents !== null
-                onPicked: value => pane.host.set("set-accent", value)
+            note: pane.accentLabel(pane.accent) + " · " + Fili.tr("Choosing another theme brings back its own colour.")
+            // A round swatch per accent of the theme, in its tone for the mode in use; ← → move, Return or Space choose
+            Row {
+                id: dots
+                readonly property var names: pane.v && pane.v.accents ? pane.v.accents : []
+                property int cursor: Math.max(0, names.indexOf(pane.accent))
+                spacing: FiliTheme.space1
+                opacity: pane.busy ? 0.4 : 1
+                activeFocusOnTab: names.length > 0
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: Fili.tr("Accent colour") + ": " + pane.accentLabel(names[cursor] || "default")
+                Keys.onLeftPressed: { FiliHost.keyboard(); cursor = Math.max(0, cursor - 1); }
+                Keys.onRightPressed: { FiliHost.keyboard(); cursor = Math.min(names.length - 1, cursor + 1); }
+                Keys.onReturnPressed: { FiliHost.keyboard(); pick(names[cursor]); }
+                Keys.onSpacePressed: { FiliHost.keyboard(); pick(names[cursor]); }
+                function pick(n) {
+                    if (!pane.busy && n !== undefined && n !== pane.accent)
+                        pane.host.set("set-accent", n);
+                }
+                Repeater {
+                    model: dots.names
+                    Rectangle {
+                        id: dot
+                        required property string modelData
+                        required property int index
+                        readonly property bool on: modelData === pane.accent
+                        readonly property var tones: pane.v && pane.v.tones ? pane.v.tones[modelData] : null
+                        width: 26
+                        height: 26
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: on ? 2 : 0
+                        border.color: FiliTheme.text
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 16
+                            height: 16
+                            radius: 8
+                            color: dot.tones ? dot.tones[pane.v.mode === "light" ? 2 : 0] : FiliTheme.muted
+                        }
+                        FocusRing { shown: dots.activeFocus && dots.cursor === dot.index; gap: 1 }
+                        MouseArea {
+                            id: dotArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onContainsMouseChanged: pane.host.hint(dot, containsMouse ? pane.accentLabel(dot.modelData) : "")
+                            onClicked: dots.pick(dot.modelData)
+                        }
+                    }
+                }
             }
         }
     }

@@ -26,6 +26,8 @@ fn read() -> Value {
         "mode": text_of(&["fili-theme", "get"]),
         "accent": text_of(&["fili-theme", "accent"]),
         "accents": lines_of(&["fili-theme-resolve", "accents"]),
+        // The tones of each accent (dark, dark bright, light, light bright) for the round swatches
+        "tones": json_of(&["fili-theme-resolve", "json"]).get("accents").cloned().unwrap_or(Value::Null),
         "header": text_of(&["fili-theme", "header"]),
         "footer": text_of(&["fili-theme", "footer"]),
         "attention": text_of(&["fili-theme", "attention"]),

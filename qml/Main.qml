@@ -16,8 +16,8 @@ ApplicationWindow {
     FontLoader { source: "qrc:/qt/qml/Fili/Settings/fonts/Jost-Variable.ttf" }
     FontLoader { source: "qrc:/qt/qml/Fili/Settings/fonts/JetBrainsMono-Variable.ttf" }
     FontLoader { source: "qrc:/qt/qml/Fili/Settings/fonts/FiliIcons.ttf" }
-    width: 680
-    height: 600
+    width: 720
+    height: 640
     minimumWidth: 520
     minimumHeight: 400
     visible: true
@@ -79,6 +79,8 @@ ApplicationWindow {
     readonly property string problem: refusal !== "" ? refusal : panes.problem
     readonly property bool footerShown: showFooter || busy || problem !== "" || attending
 
+    // The tooltip of the window, for the panes: hint(item, text) on hover, hint(item, "") when the pointer leaves
+    function hint(item, text) { if (text) tooltip.show(item, { text: text }); else tooltip.hide(item); }
     function valuesOf(id) { return values[id] !== undefined ? values[id] : null; }
     function set(setting, value) {
         const why = panes.change(setting, value);
@@ -353,7 +355,7 @@ ApplicationWindow {
                 Loader {
                     id: loader
                     y: FiliTheme.space5
-                    width: Math.min(560, paneView.width - 2 * FiliTheme.margin)
+                    width: Math.min(600, paneView.width - 2 * FiliTheme.margin)
                     x: (paneView.width - width) / 2
                     source: win.current ? Qt.resolvedUrl(win.current.file + ".qml") : ""
                     onLoaded: { item.host = win; paneView.contentY = 0; }

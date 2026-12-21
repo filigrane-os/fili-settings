@@ -23,28 +23,39 @@ Column {
             font.pixelSize: FiliTheme.sizeSmall
             color: FiliTheme.textSecondary
         }
-        Repeater {
-            model: pane.languages
-            Column {
-                id: language
-                required property var modelData
-                width: parent.width
-                spacing: FiliTheme.space1
-                FiliRadioButton {
-                    label: language.modelData.name
-                    checked: language.modelData.current
-                    enabledState: !pane.busy && language.modelData.available
-                    onClicked: pane.host.set("set-language", language.modelData.code)
-                }
-                Text {
-                    visible: !language.modelData.available
-                    width: parent.width
-                    leftPadding: 16 + FiliTheme.space2
-                    wrapMode: Text.Wrap
-                    text: Fili.tr("Not installed on this computer (%1).").replace("%1", language.modelData.locale)
-                    font.family: FiliTheme.font
-                    font.pixelSize: FiliTheme.sizeSmall
-                    color: FiliTheme.textSecondary
+        // The languages in columns, as many as the width holds
+        Grid {
+            id: grid
+            width: parent.width
+            columns: Math.max(1, Math.floor((width + columnSpacing) / (180 + columnSpacing)))
+            columnSpacing: FiliTheme.space4
+            rowSpacing: FiliTheme.space2
+            readonly property real cell: (width - (columns - 1) * columnSpacing) / columns
+            Repeater {
+                model: pane.languages
+                Column {
+                    id: language
+                    required property var modelData
+                    width: grid.cell
+                    spacing: FiliTheme.space1
+                    FiliRadioButton {
+                        width: Math.min(implicitWidth, parent.width)
+                        clip: true
+                        label: language.modelData.name
+                        checked: language.modelData.current
+                        enabledState: !pane.busy && language.modelData.available
+                        onClicked: pane.host.set("set-language", language.modelData.code)
+                    }
+                    Text {
+                        visible: !language.modelData.available
+                        width: parent.width
+                        leftPadding: 16 + FiliTheme.space2
+                        elide: Text.ElideRight
+                        text: Fili.tr("Not installed (%1)").replace("%1", language.modelData.locale)
+                        font.family: FiliTheme.font
+                        font.pixelSize: FiliTheme.sizeSmall
+                        color: FiliTheme.textSecondary
+                    }
                 }
             }
         }
