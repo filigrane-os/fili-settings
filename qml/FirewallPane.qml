@@ -16,9 +16,9 @@ Column {
     spacing: FiliTheme.space5
 
     readonly property var modes: [
-        { id: "light", label: Fili.tr("Light"), text: Fili.tr("Never asks; only your rules refuse.") },
-        { id: "medium", label: Fili.tr("Medium"), text: Fili.tr("Announces the first connection of each program.") },
-        { id: "strict", label: Fili.tr("Strict"), text: Fili.tr("Refuses a program without a rule, then asks.") }
+        { id: "light", label: Fili.tr("Light mode"), text: Fili.tr("Never asks; only your rules refuse.") },
+        { id: "medium", label: Fili.tr("Medium mode"), text: Fili.tr("Announces the first connection of each program.") },
+        { id: "strict", label: Fili.tr("Strict mode"), text: Fili.tr("Refuses a program without a rule, then asks.") }
     ]
 
     PaneSection {
