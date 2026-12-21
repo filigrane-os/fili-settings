@@ -2,8 +2,8 @@
 # Fake fili-keyboard: a few layouts and variants; set changes the current layout (an unknown layout is refused)
 . "$(dirname "$0")/fake.sh"
 case "$1" in
-    get) printf '{"layout":"%s","variant":"%s","options":"compose:caps"}\n' "$(get layout fr,us)" "$(get variant bepo_afnor,)" ;;
+    get) printf '{"layout":"%s","variant":"%s","options":"compose:caps"}\n' "$(get kbd_layout fr,us)" "$(get kbd_variant bepo_afnor,)" ;;
     layouts) echo '[{"id":"us","name":"English (US)"},{"id":"fr","name":"French"},{"id":"de","name":"German"}]' ;;
     variants) case "$2" in fr) echo '[{"id":"bepo_afnor","name":"French (BEPO, AFNOR)"},{"id":"oss","name":"French (alt.)"}]' ;; *) echo '[]' ;; esac ;;
-    set) case "$2" in *zz*) echo "fili-keyboard: unknown keyboard layout: zz" >&2; exit 2 ;; esac; put layout "$2"; put variant "${3:-}" ;;
+    set) case "$2" in *zz*) echo "fili-keyboard: unknown keyboard layout: zz" >&2; exit 2 ;; esac; put kbd_layout "$2"; put kbd_variant "${3:-}" ;;
 esac
