@@ -226,7 +226,7 @@ ApplicationWindow {
     // `run` gets the argument (the rest of the line after the name); a text it returns is a refusal
     readonly property var actions: ({
         "home": { on: () => true, run: a => win.show("") },
-        "show-pane": { on: () => true, run: a => win.paneList.some(p => p.id === a) ? win.show(a) : a === "power" ? win.show("energy") : "unknown pane: " + a },
+        "show-pane": { on: () => true, run: a => win.paneList.some(p => p.id === a) ? win.show(a) : a === "power" ? win.show("energy") : a === "display" ? win.show("displays") : "unknown pane: " + a },
         "search": { on: () => true, run: a => win.search(a) },
         "back": { on: () => win.backStack.length > 0, run: a => win.back() },
         "forward": { on: () => win.forwardStack.length > 0, run: a => win.forward() },

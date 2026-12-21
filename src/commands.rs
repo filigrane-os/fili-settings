@@ -14,9 +14,13 @@ use std::process::{Command, Stdio};
 pub use crate::panes::ALL;
 
 /// The id of a pane named on the command line or by ctl. The ids are the page ids of the Settings window of the shell;
-/// `power` is the name there of the pane Energy.
+/// `power` and `display` are the names there of the panes Energy and Displays.
 pub fn pane_id(name: &str) -> Option<&'static str> {
-    let name = if name == "power" { "energy" } else { name };
+    let name = match name {
+        "power" => "energy",
+        "display" => "displays",
+        _ => name,
+    };
     ALL.iter().map(|p| p.id).find(|p| *p == name)
 }
 
@@ -172,6 +176,7 @@ mod tests {
             }
         }
         assert_eq!(pane_id("power"), Some("energy"));
+        assert_eq!(pane_id("display"), Some("displays"));
         assert_eq!(pane_id("nothing"), None);
         assert_eq!(command("set-volume-of-the-moon", "3").unwrap_err(), "unknown setting: set-volume-of-the-moon");
     }
