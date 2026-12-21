@@ -146,6 +146,20 @@ has "$("$bin" get bluetooth)" '"connected":true'
 has "$("$bin" get keyboard)" '"layout":"us,fr","options":"compose:caps","variant":",bepo_afnor"'
 has "$("$bin" get displays)" '"scale":2'
 has "$("$bin" get displays)" '"saved":"saved"'
+has "$("$bin" get displays)" '"profiles":[{"current":true,"file":"Apple-Built-in.conf"'
+"$bin" set set-display remove Apple-Built-in.conf
+has "$("$bin" get displays)" '"profiles":[]'
+"$bin" set set-display reset
+"$bin" set set-display identify
+has "$(cat "$FAKE_STATE/calls")" "display-save reset"
+has "$(cat "$FAKE_STATE/calls")" "fili-shell identify"
+# Appearance: removing the tweaks; Defaults: a program typed as a command
+"$bin" set set-theme-reset tweaks
+has "$(cat "$FAKE_STATE/calls")" "fili-theme reset"
+"$bin" set set-default-command "$(printf 'browser\tfirefox --private-window\tPrivate')"
+has "$("$bin" get defaults)" '"app":"firefox---private-window.desktop"'
+"$bin" set set-editor-command "$(printf 'krita\tKrita')"
+has "$("$bin" get defaults)" '"id":"krita.desktop","name":"Krita"'
 has "$("$bin" get network)" '"connected":true,"known":false,"security":"open","signal":50,"ssid":"Café de la gare"'
 has "$("$bin" get firewall)" '"loaded":false,"missing":[],"mode":"strict","off":true'
 "$bin" set set-bluetooth-device forget AA:00:00:00:00:01

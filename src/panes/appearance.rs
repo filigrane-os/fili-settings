@@ -1,4 +1,5 @@
-//! Appearance: `fili-theme` (theme, light or dark, accent, parts of the windows, interface font, application icons).
+//! Appearance: `fili-theme` (theme, light or dark, accent, parts of the windows, interface font, application icons, and
+//! `reset`, which removes the user's own colour and type tweaks from theme.toml; the window asks first).
 
 use super::Pane;
 use crate::commands::{json_of, line, lines_of, text_of, word};
@@ -7,7 +8,7 @@ use serde_json::{Value, json};
 pub const PANE: Pane = Pane {
     id: "appearance",
     needs: &["fili-theme"],
-    settings: &["set-theme", "set-mode", "set-accent", "set-window-part", "set-font", "set-app-icons"],
+    settings: &["set-theme", "set-mode", "set-accent", "set-window-part", "set-font", "set-app-icons", "set-theme-reset"],
     command,
     read,
 };
@@ -34,6 +35,7 @@ fn command(setting: &str, value: &str) -> Option<Vec<String>> {
             Some(line(&["fili-theme", part, state]))
         }
         ("set-app-icons", [which @ ("theme" | "original")]) => Some(line(&["fili-theme", "icons", which])),
+        ("set-theme-reset", ["tweaks"]) => Some(line(&["fili-theme", "reset"])),
         _ => None,
     }
 }
@@ -70,6 +72,8 @@ mod tests {
         assert_eq!(command("set-font", "DejaVu Sans").unwrap(), ["fili-theme", "font", "DejaVu Sans"]);
         assert_eq!(command("set-font", "default").unwrap(), ["fili-theme", "font", "default"]);
         assert_eq!(command("set-app-icons", "original").unwrap(), ["fili-theme", "icons", "original"]);
+        assert_eq!(command("set-theme-reset", "tweaks").unwrap(), ["fili-theme", "reset"]);
+        assert!(command("set-theme-reset", "").is_err());
         for (s, v) in [
             ("set-font", "Jost; rm -rf ~"),
             ("set-font", "--help"),

@@ -286,6 +286,22 @@
       "args": "MODE"
     },
     {
+      "name": "set-theme-reset"
+    },
+    {
+      "name": "set-default-command"
+    },
+    {
+      "name": "set-editor-command"
+    },
+    {
+      "name": "open-folder"
+    },
+    {
+      "name": "reset-theme",
+      "label": "Remove Theme Changes…"
+    },
+    {
       "name": "about",
       "label": "About Réglages"
     },

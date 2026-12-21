@@ -90,5 +90,10 @@ Column {
         title: Fili.tr("Your Images")
         Images { images: pane.v ? pane.v.own : [] }
         Note { text: Fili.tr("Put your own images (PNG, JPEG, WebP, AVIF) in the folder %1: they appear here.").replace("%1", "~/Pictures/Wallpapers") }
+        FiliButton {
+            objectName: "wallpaper-folder"
+            label: Fili.tr("Open Folder")
+            onClicked: pane.host.openFolder("wallpapers")
+        }
     }
 }

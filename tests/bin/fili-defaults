@@ -10,7 +10,10 @@ case "$1" in
     set) put "$2" "$3" ;;
     apps) printf 'gimp.desktop\tGIMP\nfili-photocraft.desktop\tPhotoCraft\n' ;;
     editors) get editors "gimp.desktop	GIMP" ;;
-    editor-add) put editors "$(get editors "gimp.desktop	GIMP")
+    add) put "$2" "$(printf '%s' "$3" | tr ' ' '-').desktop"; echo "$(get "$2" x)" ;;
+    editor-add) [ "$2" = --command ] && { put editors "$(get editors "gimp.desktop	GIMP")
+$3.desktop	${4:-$3}"; exit 0; }
+        put editors "$(get editors "gimp.desktop	GIMP")
 $2	$2" ;;
     editor-rm) put editors "$(get editors "gimp.desktop	GIMP" | grep -v "^$2	")" ;;
 esac

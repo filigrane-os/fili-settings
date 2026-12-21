@@ -1,6 +1,7 @@
 // Default applications: the application that opens each kind of file or link, and the editors of "Edit with". Reads
 // `fili-defaults list`, `candidates KIND`, `editors` and `apps`; a change runs `fili-defaults set KIND APP`,
-// `editor-add APP` or `editor-rm APP`. A command of your own and "Other…" stay in the Settings of the shell.
+// `editor-add APP` or `editor-rm APP`. A program without a desktop entry is typed as a command (`fili-defaults add KIND
+// COMMAND [NAME]`, `editor-add --command COMMAND [NAME]`), which creates its entry.
 import QtQuick
 import Fili.Settings
 import Fili.UI
@@ -82,6 +83,57 @@ Column {
                 placeholder: Fili.tr("Choose an application")
                 enabledState: !pane.busy && model.length > 0
                 onPicked: value => pane.host.set("set-editor-add", value)
+            }
+        }
+    }
+    PaneSection {
+        id: own
+        title: Fili.tr("A Program of Your Own")
+        // What the command is for: a kind of Open With, or an editor
+        property string target: ""
+        readonly property bool valid: command.text.trim() !== "" && !command.text.trim().startsWith("-") && target !== ""
+                                      && !name.text.trim().startsWith("-")
+        function add() {
+            if (!valid || pane.busy)
+                return;
+            const n = name.text.trim();
+            const why = target === "editor" ? pane.host.set("set-editor-command", command.text.trim() + (n ? "\t" + n : ""))
+                                             : pane.host.set("set-default-command", target + "\t" + command.text.trim() + (n ? "\t" + n : ""));
+            if (why === "") {
+                command.text = "";
+                name.text = "";
+            }
+        }
+        Note { text: Fili.tr("A program that is not in the list of applications: type the command that starts it, it gets an entry of its own.") }
+        PaneRow {
+            label: Fili.tr("Command")
+            FiliTextField { id: command; objectName: "own-command"; width: 220; placeholder: "hx"; enabledState: !pane.busy; tabNext: name; onAccepted: own.add() }
+        }
+        PaneRow {
+            label: Fili.tr("Name")
+            note: Fili.tr("Optional: the command when empty.")
+            FiliTextField { id: name; objectName: "own-name"; width: 220; placeholder: "Helix"; enabledState: !pane.busy; onAccepted: own.add() }
+        }
+        PaneRow {
+            label: Fili.tr("Use it for")
+            Row {
+                spacing: FiliTheme.space2
+                FiliSelect {
+                    objectName: "own-target"
+                    width: 160
+                    model: pane.kinds.map(k => ({ label: k.name, value: k.id })).concat([{ label: Fili.tr("Edit With"), value: "editor" }])
+                    current: own.target
+                    placeholder: Fili.tr("Choose")
+                    enabledState: !pane.busy
+                    onPicked: value => own.target = value
+                }
+                FiliButton {
+                    objectName: "own-add"
+                    anchors.verticalCenter: parent.verticalCenter
+                    label: Fili.tr("Add")
+                    enabledState: own.valid && !pane.busy
+                    onClicked: own.add()
+                }
             }
         }
     }

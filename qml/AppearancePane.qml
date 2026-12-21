@@ -1,5 +1,7 @@
 // Appearance: the theme, light or dark, the accent colour and the parts of the windows. Reads `fili-theme list --json`,
 // `get`, `accent`, `header|footer|attention`, `fonts`, `icons`; each change runs `fili-theme use|dark|light|accent|header…` (src/commands.rs).
+// The folder of the user's themes and theme.toml open in the file manager and the editor; removing the changes of
+// theme.toml (`fili-theme reset`) asks first.
 import QtQuick
 import Fili.Settings
 import Fili.UI
@@ -115,6 +117,32 @@ Column {
             font.family: FiliTheme.font
             font.pixelSize: FiliTheme.sizeSmall
             color: FiliTheme.danger
+        }        PaneRow {
+            label: Fili.tr("Your own themes")
+            note: Fili.tr("A folder with a theme.toml in it is a theme; fili-theme new NAME starts one from the theme in use.")
+            FiliButton {
+                objectName: "theme-folder"
+                label: Fili.tr("Open Folder")
+                onClicked: pane.host.openFolder("themes")
+            }
+        }
+        PaneRow {
+            label: Fili.tr("Your changes")
+            note: Fili.tr("The colours and fonts you set in theme.toml, over those of the theme.")
+            Row {
+                spacing: FiliTheme.space2
+                FiliButton {
+                    objectName: "theme-edit"
+                    label: Fili.tr("Edit…")
+                    onClicked: pane.host.openFolder("theme-file")
+                }
+                FiliButton {
+                    objectName: "theme-reset"
+                    label: Fili.tr("Remove…")
+                    enabledState: !pane.busy
+                    onClicked: pane.host.askResetTheme()
+                }
+            }
         }
     }
 
