@@ -12,22 +12,17 @@ fn main() {
     {
         println!("cargo:rustc-env=FILI_SETTINGS_GIT={}", String::from_utf8_lossy(&o.stdout).trim());
     }
+    // Every file of qml/: a new pane is a new file, nothing to add here
+    let mut qml: Vec<String> = std::fs::read_dir("qml")
+        .expect("qml/")
+        .flatten()
+        .map(|e| format!("qml/{}", e.file_name().to_string_lossy()))
+        .filter(|p| p.ends_with(".qml"))
+        .collect();
+    qml.sort();
+    println!("cargo::rerun-if-changed=qml");
     CxxQtBuilder::new_qml_module(
-        QmlModule::new("Fili.Settings")
-            .qml_files([
-                "qml/Main.qml",
-                "qml/HomeGrid.qml",
-                "qml/PaneRow.qml",
-                "qml/PaneSection.qml",
-                "qml/AppearancePane.qml",
-                "qml/LanguagePane.qml",
-                "qml/EnergyPane.qml",
-                "qml/UpdatesPane.qml",
-                "qml/SyncPane.qml",
-            ])
-            .depend("Fili.UI")
-            .depend("QtQuick")
-            .depend("QtQuick.Controls"),
+        QmlModule::new("Fili.Settings").qml_files(&qml).depend("Fili.UI").depend("QtQuick").depend("QtQuick.Controls"),
     )
     // Fonts of the interface travel with the binary: the application looks the same on any distribution
     .qrc_resources([

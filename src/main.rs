@@ -8,6 +8,7 @@ mod ctl;
 mod gui;
 mod i18n;
 mod logs;
+mod panes;
 mod theme;
 mod window;
 
@@ -16,7 +17,7 @@ use fili_ui as _;
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: fili-settings [--pane PANE] [--no-header] [--no-footer]   open the window (on a pane)
-       fili-settings get PANE          what a pane shows, as JSON (appearance, language, energy, updates)
+       fili-settings get PANE          what a pane shows, as JSON (the pane ids of --pane)
        fili-settings set SETTING VALUE...   change a setting through the command that owns it
        fili-settings ctl [--pid PID] action NAME [ARG] | state | actions";
 

@@ -55,14 +55,34 @@ mod tests {
         names.iter().map(|n| read(&format!("qml/{n}"))).collect()
     }
 
-    // A QML file left out of build.rs is not in the binary: its pane would stay empty
+    // Each pane of src/panes/ has its entry in the paneList of Main.qml and the QML file it names, and the other way round
     #[test]
-    fn every_qml_file_is_compiled_in() {
-        let build = read("build.rs");
-        for entry in fs::read_dir(format!("{}/qml", env!("CARGO_MANIFEST_DIR"))).unwrap().flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            assert!(build.contains(&format!("\"qml/{name}\"")), "qml/{name} is not in build.rs");
+    fn every_pane_has_its_entry_and_its_file() {
+        let main = read("qml/Main.qml");
+        let entries: Vec<(String, String)> = main
+            .match_indices("{ id: \"")
+            .filter_map(|(i, _)| {
+                let rest = &main[i + 7..];
+                let id = rest.split('"').next()?.to_string();
+                let line = rest.lines().next()?;
+                let file = line.split("file: \"").nth(1)?.split('"').next()?.to_string();
+                Some((id, file))
+            })
+            .collect();
+        for pane in crate::commands::ALL {
+            let Some((_, file)) = entries.iter().find(|(id, _)| id == pane.id) else {
+                panic!("pane {} has no entry in the paneList of Main.qml", pane.id)
+            };
+            assert!(
+                fs::metadata(format!("{}/qml/{file}.qml", env!("CARGO_MANIFEST_DIR"))).is_ok(),
+                "qml/{file}.qml of pane {} is missing",
+                pane.id
+            );
         }
+        for (id, _) in &entries {
+            assert!(crate::commands::ALL.iter().any(|p| p.id == id), "{id} of Main.qml is not in src/panes/mod.rs");
+        }
+        assert_eq!(entries.len(), crate::commands::ALL.len());
     }
 
     // A misspelled token does not fail at run time: the item just stays transparent

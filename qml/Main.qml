@@ -27,30 +27,36 @@ ApplicationWindow {
     Panes { id: panes }
 
     // ---- The panes --------------------------------------------------------------------------------------------------
+    // One entry per pane (src/panes/ has the commands of each): id, name, FiliIcon, category, QML file (qml/<file>.qml),
+    // search keywords, and the name of each of its changes in the footer ("Theme changed")
     readonly property var categories: [
         { id: "personal", label: Fili.tr("Personal") },
         { id: "hardware", label: Fili.tr("Hardware") },
+        { id: "network", label: Fili.tr("Network") },
         { id: "system", label: Fili.tr("System") }
     ]
     readonly property var paneList: [
-        { id: "appearance", label: Fili.tr("Appearance"), icon: "palette", category: "personal", component: appearancePane,
-          keywords: Fili.tr("theme dark light accent colour toolbar status bar window") },
-        { id: "language", label: Fili.tr("Language"), icon: "globe", category: "personal", component: languagePane,
-          keywords: Fili.tr("language translation locale") },
-        { id: "energy", label: Fili.tr("Energy"), icon: "battery", category: "hardware", component: energyPane,
-          keywords: Fili.tr("power battery mode lock screen sleep idle") },
-        { id: "updates", label: Fili.tr("Updates"), icon: "download", category: "system", component: updatesPane,
-          keywords: Fili.tr("update channel stable test automatic") },
-        { id: "sync", label: Fili.tr("Storage & Sync"), icon: "hard-drive", category: "system", component: syncPane, later: true,
-          keywords: Fili.tr("cloud sync storage backup") }
+        // Personal
+        { id: "appearance", label: Fili.tr("Appearance"), icon: "palette", category: "personal", file: "AppearancePane",
+          keywords: Fili.tr("theme dark light accent colour toolbar status bar window"),
+          changes: { "set-theme": Fili.tr("Theme"), "set-mode": Fili.tr("Appearance"), "set-accent": Fili.tr("Accent colour"), "set-window-part": Fili.tr("Windows") } },
+        { id: "language", label: Fili.tr("Language"), icon: "globe", category: "personal", file: "LanguagePane",
+          keywords: Fili.tr("language translation locale"),
+          changes: { "set-language": Fili.tr("Language") } },
+        // Hardware
+        { id: "energy", label: Fili.tr("Energy"), icon: "battery", category: "hardware", file: "EnergyPane",
+          keywords: Fili.tr("power battery mode lock screen sleep idle"),
+          changes: { "set-power-mode": Fili.tr("Power mode"), "set-idle": Fili.tr("Delays") } },
+        // Network
+        // System
+        { id: "updates", label: Fili.tr("Updates"), icon: "download", category: "system", file: "UpdatesPane",
+          keywords: Fili.tr("update channel stable test automatic"),
+          changes: { "set-update-channel": Fili.tr("Update channel"), "set-auto-update": Fili.tr("Automatic updates"), "set-auto-update-option": Fili.tr("Automatic updates") } },
+        { id: "sync", label: Fili.tr("Storage & Sync"), icon: "hard-drive", category: "system", file: "SyncPane", later: true,
+          keywords: Fili.tr("cloud sync storage backup"), changes: {} }
     ]
     // What each change is called in the footer once it is done
-    readonly property var changeNames: ({
-        "set-theme": Fili.tr("Theme"), "set-mode": Fili.tr("Appearance"), "set-accent": Fili.tr("Accent colour"),
-        "set-window-part": Fili.tr("Windows"), "set-language": Fili.tr("Language"), "set-power-mode": Fili.tr("Power mode"),
-        "set-idle": Fili.tr("Delays"), "set-update-channel": Fili.tr("Update channel"),
-        "set-auto-update": Fili.tr("Automatic updates"), "set-auto-update-option": Fili.tr("Automatic updates")
-    })
+    readonly property var changeNames: paneList.reduce((all, p) => Object.assign(all, p.changes), {})
 
     // ---- State ------------------------------------------------------------------------------------------------------
     // The open pane, "" for the grid; the panes before and after it
@@ -237,11 +243,6 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Shift+L"; onActivated: win.runAction("debug") }
     Shortcut { sequence: "Ctrl+Shift+W"; enabled: win.windowButtons; onActivated: win.runAction("window-actions") }
 
-    Component { id: appearancePane; AppearancePane {} }
-    Component { id: languagePane; LanguagePane {} }
-    Component { id: energyPane; EnergyPane {} }
-    Component { id: updatesPane; UpdatesPane {} }
-    Component { id: syncPane; SyncPane {} }
 
     // Everything that is drawn sits in one item, so that a picture of the window can be taken (--shot)
     Item {
@@ -354,7 +355,7 @@ ApplicationWindow {
                     y: FiliTheme.space5
                     width: Math.min(560, paneView.width - 2 * FiliTheme.margin)
                     x: (paneView.width - width) / 2
-                    sourceComponent: win.current ? win.current.component : null
+                    source: win.current ? Qt.resolvedUrl(win.current.file + ".qml") : ""
                     onLoaded: { item.host = win; paneView.contentY = 0; }
                 }
                 KineticScroll {}
