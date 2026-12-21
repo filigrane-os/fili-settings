@@ -7,13 +7,19 @@ use serde_json::Value;
 mod about;
 mod appearance;
 mod assistant;
+mod bluetooth;
 mod defaults;
+mod displays;
 mod energy;
+mod firewall;
+mod keyboard;
 mod language;
 mod lock;
 mod login;
+mod network;
 mod notifications;
 mod region;
+mod sound;
 mod sync;
 mod updates;
 mod wallpaper;
@@ -42,6 +48,13 @@ pub const ALL: &[Pane] = &[
     assistant::PANE,
     // Hardware
     energy::PANE,
+    sound::PANE,
+    bluetooth::PANE,
+    keyboard::PANE,
+    displays::PANE,
+    // Network
+    network::PANE,
+    firewall::PANE,
     // System
     updates::PANE,
     lock::PANE,

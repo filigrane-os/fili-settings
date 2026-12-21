@@ -1,0 +1,11 @@
+#!/bin/sh
+# Fake fili-sound: two outputs (75 the default) and one input; the default and the volume follow the changes
+. "$(dirname "$0")/fake.sh"
+out="$(get output 75)" vol="$(get volume 40)" mute="$(get mute false)"
+case "$1" in
+    status) printf '{"available":true,"outputs":[{"id":75,"name":"MacBook Pro Speakers","node":"speakers","default":%s,"volume":%s,"muted":%s},{"id":80,"name":"USB Headset","node":"usb","default":%s,"volume":70,"muted":false}],"inputs":[{"id":52,"name":"Built-in Microphone","node":"mic","default":true,"volume":90,"muted":false}]}\n' \
+        "$([ "$out" = 75 ] && echo true || echo false)" "$vol" "$mute" "$([ "$out" = 80 ] && echo true || echo false)" ;;
+    default) case "$2" in 75 | 80) put output "$2" ;; 52) ;; *) echo "fili-sound: not a sound device: $2" >&2; exit 2 ;; esac ;;
+    volume) put volume "$3" ;;
+    mute) put mute "$([ "$3" = on ] && echo true || echo false)" ;;
+esac

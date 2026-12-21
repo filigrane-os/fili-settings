@@ -1,0 +1,9 @@
+#!/bin/sh
+# Fake fili-firewall-engine: on or off, and its mode
+. "$(dirname "$0")/fake.sh"
+case "$1" in
+    status) echo "{\"loaded\":$(get loaded true),\"off\":$(get off false),\"mode\":\"$(get mode medium)\",\"rules\":6,\"missing\":[]}" ;;
+    on) put loaded true; put off false ;;
+    off) put loaded false; put off true ;;
+    mode) put mode "$2" ;;
+esac

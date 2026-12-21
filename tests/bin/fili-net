@@ -1,0 +1,11 @@
+#!/bin/sh
+# Fake fili-net: a Wi-Fi device, two networks; connect and power follow the changes
+. "$(dirname "$0")/fake.sh"
+cur="$(get wifi Home)"
+case "$1" in
+    list) printf '{"device":"wlan0","powered":%s,"networks":[{"ssid":"Home","security":"psk","signal":100,"connected":%s,"known":true},{"ssid":"Café de la gare","security":"open","signal":50,"connected":%s,"known":false}]}\n' \
+        "$(get powered true)" "$([ "$cur" = Home ] && echo true || echo false)" "$([ "$cur" = "Café de la gare" ] && echo true || echo false)" ;;
+    connect) put wifi "$2" ;;
+    disconnect) put wifi "" ;;
+    power) put powered "$([ "$2" = on ] && echo true || echo false)" ;;
+esac
