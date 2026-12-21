@@ -1,0 +1,8 @@
+#!/bin/sh
+# Fake fili-lock-auth: a sign set and on, no fingerprint
+. "$(dirname "$0")/fake.sh"
+case "$1" in
+    status) echo "{\"sign\":{\"enabled\":$(get sign true),\"set\":$(get sign_set true)},\"fingerprint\":{\"enabled\":$(get finger false),\"pam\":false},\"password\":\"\",\"failures\":0,\"max_failures\":5}" ;;
+    enable | disable) v=false; [ "$1" = enable ] && v=true; [ "$2" = sign ] && put sign $v || put finger $v ;;
+    sign) [ "$2" = clear ] && { put sign_set false; put sign false; } ;;
+esac

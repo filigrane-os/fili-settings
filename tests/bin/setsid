@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fake setsid: runs nothing, the program it would start detached is only written down (`wallpaper` stays running)
+. "$(dirname "$0")/fake.sh"
+[ "$1" = -f ] && shift
+[ "$1" = wallpaper ] && put wallpaper "$2"
+exit 0

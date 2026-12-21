@@ -1,0 +1,4 @@
+#!/bin/sh
+# Fake fili-about
+. "$(dirname "$0")/fake.sh"
+echo '{"host":"demo","sections":[{"name":"Filigrane","rows":[["Version","1.0.0 (main, 2026-12-21)"]]},{"name":"Machine","rows":[["Processor","Intel Core i7-8559U (4 cores, 8 threads)"],["Memory","16 GiB"]]}]}'

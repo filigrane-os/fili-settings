@@ -1,0 +1,16 @@
+#!/bin/sh
+# Fake fili-region: two formats, three zones, the clock switches
+. "$(dirname "$0")/fake.sh"
+case "$1" in
+    get) get region "" ;;
+    list) cur=$(get region ""); e=false; f=false; [ "$cur" = en_US.UTF-8 ] && e=true; [ "$cur" = fr_CH.UTF-8 ] && f=true
+        echo "[{\"locale\":\"en_US.UTF-8\",\"code\":\"en_US\",\"current\":$e},{\"locale\":\"fr_CH.UTF-8\",\"code\":\"fr_CH\",\"current\":$f}]" ;;
+    set) case "$2" in language) put region "" ;; en_US | fr_CH) put region "$2.UTF-8" ;; *) echo "fili-region: unknown region: $2" >&2; exit 2 ;; esac ;;
+    zone) get region_zone Europe/Paris ;;
+    zones) printf 'Europe/Paris\tFR\t\nEurope/Zurich\tCH\t\nAmerica/Argentina/Buenos_Aires\tAR\tBuenos Aires (most areas)\n' ;;
+    zone-set) put region_zone "$2" ;;
+    time) echo "{\"zone\":\"$(get region_zone Europe/Paris)\",\"auto_zone\":$(get region_auto false),\"ntp\":$(get region_ntp true),\"ntp_available\":true}" ;;
+    auto) [ "$2" = on ] && put region_auto true || put region_auto false ;;
+    ntp) [ "$2" = on ] && put region_ntp true || put region_ntp false ;;
+    time-set) put region_time "$2" ;;
+esac

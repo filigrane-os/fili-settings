@@ -1,0 +1,11 @@
+#!/bin/sh
+# Fake fili-app-output: one application on the screen of the fake niri, numbering off until set
+. "$(dirname "$0")/fake.sh"
+case "$1" in
+    json) echo "{\"apps\":[{\"app\":\"fili-im\",$(get target '"output":"Apple Built-in Unknown"')$(get layout "")}],\"workspaces\":[$(get numbered "")]}" ;;
+    set) put target "\"output\":\"$3\"" ;;
+    set-workspace) put target "\"workspace\":\"$3\"" ;;
+    layout) [ "$3" = none ] && put layout "" || put layout ",\"layout\":\"$3\"" ;;
+    forget) ;;
+    numbered) if [ $# -eq 1 ]; then put numbered ""; else put numbered "{\"name\":\"1\",\"output\":\"$3\"},{\"name\":\"2\",\"output\":\"$3\"}"; fi ;;
+esac

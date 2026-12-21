@@ -1,0 +1,16 @@
+#!/bin/sh
+# Fake fili-defaults: two kinds, two candidates each, one editor
+. "$(dirname "$0")/fake.sh"
+case "$1" in
+    list) printf 'browser\tWeb browser\t%s\nmail\tMail\t%s\n' "$(get browser firefox.desktop)" "$(get mail fili-mail.desktop)" ;;
+    candidates) case "$2" in
+        browser) printf 'firefox.desktop\tFirefox\ngoogle-chrome.desktop\tGoogle Chrome\n' ;;
+        mail) printf 'fili-mail.desktop\tFacteur\nthunderbird.desktop\tThunderbird\n' ;;
+    esac ;;
+    set) put "$2" "$3" ;;
+    apps) printf 'gimp.desktop\tGIMP\nfili-photocraft.desktop\tPhotoCraft\n' ;;
+    editors) get editors "gimp.desktop	GIMP" ;;
+    editor-add) put editors "$(get editors "gimp.desktop	GIMP")
+$2	$2" ;;
+    editor-rm) put editors "$(get editors "gimp.desktop	GIMP" | grep -v "^$2	")" ;;
+esac

@@ -52,6 +52,24 @@ pub fn text_arg(v: &str) -> bool {
     !v.is_empty() && v.len() <= 4096 && !v.starts_with('-') && !v.chars().any(char::is_control)
 }
 
+/// The id of an application (an app-id of niri, a .desktop file name): letters, digits and `. _ - + :`, not an option
+pub fn ident(v: &str) -> bool {
+    !v.is_empty()
+        && v.len() <= 200
+        && !v.starts_with('-')
+        && v.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '+' | ':'))
+}
+
+/// on or off
+pub fn on_off(v: &str) -> bool {
+    matches!(v, "on" | "off")
+}
+
+/// The fields of a value made of several free texts, separated by tabs (a name and a command, an app and a display)
+pub fn fields(v: &str) -> Vec<&str> {
+    v.split('\t').map(str::trim).collect()
+}
+
 /// The words of a command line, the way `line(&["a", "b"])` writes them
 pub fn line(words: &[&str]) -> Vec<String> {
     words.iter().map(|w| w.to_string()).collect()

@@ -4,11 +4,20 @@
 
 use serde_json::Value;
 
+mod about;
 mod appearance;
+mod assistant;
+mod defaults;
 mod energy;
 mod language;
+mod lock;
+mod login;
+mod notifications;
+mod region;
 mod sync;
 mod updates;
+mod wallpaper;
+mod workspaces;
 
 pub struct Pane {
     /// The id of `--pane`, `show-pane` and `get`, the page id of the Settings window of the shell
@@ -22,4 +31,22 @@ pub struct Pane {
 }
 
 /// Every pane, in the order of the grid
-pub const ALL: &[Pane] = &[appearance::PANE, language::PANE, energy::PANE, updates::PANE, sync::PANE];
+pub const ALL: &[Pane] = &[
+    // Personal
+    appearance::PANE,
+    language::PANE,
+    region::PANE,
+    wallpaper::PANE,
+    notifications::PANE,
+    defaults::PANE,
+    assistant::PANE,
+    // Hardware
+    energy::PANE,
+    // System
+    updates::PANE,
+    lock::PANE,
+    login::PANE,
+    workspaces::PANE,
+    sync::PANE,
+    about::PANE,
+];

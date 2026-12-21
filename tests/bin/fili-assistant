@@ -1,0 +1,10 @@
+#!/bin/sh
+# Fake fili-assistant: Claude Code signed in, Codex installed, the model and options kept
+. "$(dirname "$0")/fake.sh"
+case "$1" in
+    status) echo "{\"v\":1,\"agent\":\"$(get agent claude)\",\"model\":\"$(get model "")\",\"agent_model\":\"$(get agent_model sonnet)\",\"agents\":[{\"id\":\"claude\",\"desc\":\"Claude Code (Anthropic)\",\"installed\":true,\"signed_in\":true,\"args\":\"$(get args_claude "")\"},{\"id\":\"codex\",\"desc\":\"Codex CLI (OpenAI)\",\"installed\":true,\"signed_in\":false,\"args\":\"\"},{\"id\":\"ollama\",\"desc\":\"Ollama (local models)\",\"installed\":false,\"signed_in\":true,\"args\":\"\"},{\"id\":\"none\",\"desc\":\"No assistant\",\"installed\":true,\"signed_in\":true,\"args\":\"\"}],\"models\":[]}" ;;
+    set) case "$2" in
+        agent) put agent "$3" ;; model) put model "$3" ;; agent-model) put agent_model "$3" ;; args) put "args_$3" "$4" ;;
+        *) echo "fili-assistant: unknown key: $2" >&2; exit 2 ;;
+    esac ;;
+esac

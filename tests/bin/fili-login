@@ -1,0 +1,13 @@
+#!/bin/sh
+# Fake fili-login: one item, then what was added; an item is "id<TAB>enabled<TAB>name<TAB>command" in $FAKE_STATE/login
+. "$(dirname "$0")/fake.sh"
+f=$FAKE_STATE/login
+[ -f "$f" ] || printf 'proton-bridge\ttrue\tProton Bridge\tprotonmail-bridge --noninteractive\n' > "$f"
+case "$1" in
+    list) awk -F'\t' 'BEGIN { printf "[" } { printf "%s{\"id\":\"%s\",\"name\":\"%s\",\"command\":\"%s\",\"enabled\":%s}", (NR > 1 ? "," : ""), $1, $3, $4, $2 } END { print "]" }' "$f" ;;
+    add) id=$(printf '%s' "$2" | tr 'A-Z ' 'a-z-'); printf '%s\ttrue\t%s\t%s\n' "$id" "$2" "$3" >> "$f" ;;
+    edit) awk -F'\t' -v OFS='\t' -v id="$2" -v n="$3" -v c="$4" '$1 == id { $3 = n; $4 = c } 1' "$f" > "$f.new" && mv "$f.new" "$f" ;;
+    remove) grep -v "^$2	" "$f" > "$f.new"; mv "$f.new" "$f" ;;
+    enable | disable) v=false; [ "$1" = enable ] && v=true
+        awk -F'\t' -v OFS='\t' -v id="$2" -v v=$v '$1 == id { $2 = v } 1' "$f" > "$f.new" && mv "$f.new" "$f" ;;
+esac

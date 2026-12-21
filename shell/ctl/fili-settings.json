@@ -94,6 +94,130 @@
       "args": "KEY VALUE"
     },
     {
+      "name": "set-format",
+      "args": "CODE"
+    },
+    {
+      "name": "set-timezone",
+      "args": "ZONE"
+    },
+    {
+      "name": "set-auto-timezone",
+      "args": "STATE"
+    },
+    {
+      "name": "set-network-time",
+      "args": "STATE"
+    },
+    {
+      "name": "set-date-time",
+      "args": "DATE TIME"
+    },
+    {
+      "name": "set-wallpaper",
+      "args": "PATH"
+    },
+    {
+      "name": "set-dnd",
+      "args": "STATE"
+    },
+    {
+      "name": "set-notify-fullscreen",
+      "args": "STATE"
+    },
+    {
+      "name": "set-notify-sound",
+      "args": "STATE"
+    },
+    {
+      "name": "set-plug-sound",
+      "args": "STATE"
+    },
+    {
+      "name": "set-default-sound",
+      "args": "SOUND"
+    },
+    {
+      "name": "set-app-notify",
+      "args": "STATE APP"
+    },
+    {
+      "name": "set-app-sound",
+      "args": "SOUND APP"
+    },
+    {
+      "name": "set-default-app",
+      "args": "KIND DESKTOP"
+    },
+    {
+      "name": "set-editor-add",
+      "args": "DESKTOP"
+    },
+    {
+      "name": "set-editor-remove",
+      "args": "DESKTOP"
+    },
+    {
+      "name": "set-assistant-agent",
+      "args": "AGENT"
+    },
+    {
+      "name": "set-assistant-model",
+      "args": "MODEL"
+    },
+    {
+      "name": "set-assistant-quick-model",
+      "args": "MODEL"
+    },
+    {
+      "name": "set-assistant-options",
+      "args": "AGENT [OPTIONS]"
+    },
+    {
+      "name": "set-unlock-sign",
+      "args": "STATE"
+    },
+    {
+      "name": "set-unlock-fingerprint",
+      "args": "STATE"
+    },
+    {
+      "name": "set-sign-clear",
+      "args": "CONFIRM"
+    },
+    {
+      "name": "set-login-add",
+      "args": "NAME COMMAND"
+    },
+    {
+      "name": "set-login-edit",
+      "args": "ID NAME COMMAND"
+    },
+    {
+      "name": "set-login-remove",
+      "args": "ID"
+    },
+    {
+      "name": "set-login-item",
+      "args": "ID STATE"
+    },
+    {
+      "name": "set-numbering",
+      "args": "COUNTS"
+    },
+    {
+      "name": "set-app-target",
+      "args": "APP TARGET"
+    },
+    {
+      "name": "set-app-layout",
+      "args": "APP MODE"
+    },
+    {
+      "name": "set-app-forget",
+      "args": "APP"
+    },
+    {
       "name": "about",
       "label": "About Réglages"
     },

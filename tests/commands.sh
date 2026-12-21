@@ -6,6 +6,12 @@ bin=$(realpath "$1")
 here=$(cd "$(dirname "$0")" && pwd)
 FAKE_STATE=$(mktemp -d)
 export FAKE_STATE PATH="$here/bin:$PATH" FILI_SETTINGS_POWER_SUPPLY="$here/power_supply"
+# A home of its own: the wallpapers are read from its folders, the state of the wallpaper from its .local/state
+export HOME="$FAKE_STATE/home" XDG_STATE_HOME="$FAKE_STATE/home/.local/state"
+mkdir -p "$HOME/.local/share/wallpapers" "$HOME/Pictures/Wallpapers" "$XDG_STATE_HOME"
+: > "$HOME/.local/share/wallpapers/filigrane.png"
+: > "$HOME/Pictures/Wallpapers/mine.jpg"
+: > "$HOME/Pictures/Wallpapers/notes.txt"
 trap 'rm -rf "$FAKE_STATE"' EXIT
 fail() { echo "tests/commands.sh: $*" >&2; exit 1; }
 has() { case "$1" in *"$2"*) ;; *) fail "expected $2 in: $1" ;; esac; }
@@ -33,9 +39,81 @@ has "$("$bin" get energy)" '"on_battery":{"lock":120,"screen_off":300,"sleep":90
 has "$("$bin" get updates)" '"channel":"dev"'
 has "$("$bin" get updates)" '"frequency":"weekly"'
 
+# P3 panes: what they read
+has "$("$bin" get region)" '"zone":"Europe/Paris"'
+has "$("$bin" get region)" '"country":"AR","id":"America/Argentina/Buenos_Aires","place":"Buenos Aires (most areas)"'
+has "$("$bin" get wallpaper)" "\"own\":[\"$HOME/Pictures/Wallpapers/mine.jpg\"]"
+has "$("$bin" get notifications)" '"default_sound":"Verre"'
+has "$("$bin" get defaults)" '"candidates":[{"id":"firefox.desktop","name":"Firefox"}'
+has "$("$bin" get assistant)" '"agent":"claude"'
+has "$("$bin" get lock)" '"sign":{"enabled":true,"set":true}'
+has "$("$bin" get login)" '"id":"proton-bridge","name":"Proton Bridge"'
+has "$("$bin" get workspaces)" '"output":"Apple Built-in Unknown"'
+has "$("$bin" get workspaces)" '"make":"Apple"'
+has "$("$bin" get about)" '"host":"demo"'
+
+# P3 panes: each change runs its command
+"$bin" set set-format fr_CH
+"$bin" set set-timezone America/Argentina/Buenos_Aires
+"$bin" set set-auto-timezone on
+"$bin" set set-network-time off
+"$bin" set set-date-time "2026-12-21 18:05"
+"$bin" set set-wallpaper "$HOME/Pictures/Wallpapers/mine.jpg"
+"$bin" set set-dnd on
+"$bin" set set-default-sound "Gong doux"
+"$bin" set set-app-notify off fili-mail
+"$bin" set set-app-sound "Gong doux	fili-mail"
+"$bin" set set-default-app browser google-chrome.desktop
+"$bin" set set-editor-add fili-photocraft.desktop
+"$bin" set set-editor-remove gimp.desktop
+"$bin" set set-assistant-agent codex
+"$bin" set set-assistant-model opus
+"$bin" set set-assistant-quick-model haiku
+"$bin" set set-assistant-options claude --add-dir "~"
+"$bin" set set-unlock-fingerprint on
+"$bin" set set-sign-clear yes
+"$bin" set set-login-add "Syncthing	syncthing serve --no-browser"
+"$bin" set set-login-item proton-bridge off
+"$bin" set set-login-edit "syncthing	Sync	syncthing serve"
+"$bin" set set-numbering "2	Apple Built-in Unknown"
+"$bin" set set-app-target fili-im w:2
+"$bin" set set-app-layout fili-im float
+has "$("$bin" get region)" '"current":true'
+has "$("$bin" get region)" '"time":{"auto_zone":true,"ntp":false,"ntp_available":true,"zone":"America/Argentina/Buenos_Aires"}'
+[ "$(cat "$FAKE_STATE/region_time")" = "2026-12-21 18:05" ] || fail "the date was not set"
+[ "$(cat "$FAKE_STATE/wallpaper")" = "$HOME/Pictures/Wallpapers/mine.jpg" ] || fail "the wallpaper was not started"
+has "$(cat "$FAKE_STATE/calls")" "setsid -f wallpaper $HOME/Pictures/Wallpapers/mine.jpg"
+has "$("$bin" get notifications)" '"dnd":true'
+has "$("$bin" get notifications)" '"enabled":false,"group":"apps","locked":false,"name":"fili-mail","sound":"Gong doux"'
+has "$("$bin" get defaults)" '"app":"google-chrome.desktop"'
+has "$("$bin" get defaults)" '"editors":[{"id":"fili-photocraft.desktop"'
+has "$("$bin" get assistant)" '"agent":"codex","agent_model":"haiku"'
+has "$("$bin" get assistant)" '"model":"opus"'
+has "$("$bin" get assistant)" '"args":"--add-dir ~"'
+has "$("$bin" get lock)" '"sign":{"enabled":false,"set":false}'
+has "$("$bin" get lock)" '"fingerprint":{"enabled":true'
+has "$("$bin" get login)" '"command":"protonmail-bridge --noninteractive","enabled":false,"id":"proton-bridge","name":"Proton Bridge"'
+has "$("$bin" get login)" '"command":"syncthing serve","enabled":true,"id":"syncthing","name":"Sync"'
+has "$("$bin" get workspaces)" '"app":"fili-im","layout":"float","workspace":"2"'
+has "$("$bin" get workspaces)" '"workspaces":[{"name":"1","output":"Apple Built-in Unknown"}'
+"$bin" set set-login-remove syncthing
+"$bin" set set-numbering off
+"$bin" set set-assistant-model default
+case "$("$bin" get login)" in *syncthing*) fail "the login item was not removed" ;; esac
+has "$("$bin" get workspaces)" '"workspaces":[]'
+has "$("$bin" get assistant)" '"model":""'
+if err=$("$bin" set set-app-notify off fili-lock 2>&1); then fail "a locked application was turned off"; fi
+has "$err" "fili-lock cannot be turned off"
+
 : > "$FAKE_STATE/calls"
 if "$bin" set set-idle ac 1 2 2>/dev/null; then fail "a short idle value was accepted"; fi
 if "$bin" set set-theme 'x;y' 2>/dev/null; then fail "a theme with a ; was accepted"; fi
+if "$bin" set set-wallpaper /etc/passwd 2>/dev/null; then fail "a file outside the wallpapers was accepted"; fi
+if "$bin" set set-wallpaper "$HOME/Pictures/Wallpapers/notes.txt" 2>/dev/null; then fail "a text file was accepted as a wallpaper"; fi
+if "$bin" set set-timezone ../../etc/passwd 2>/dev/null; then fail "a path was accepted as a time zone"; fi
+if "$bin" set set-login-add 'x	echo "$(id)"' 2>/dev/null; then fail "a login command with a quote was accepted"; fi
+if "$bin" set set-app-target 'fili-im;x o:A' 2>/dev/null; then fail "an app-id with a ; was accepted"; fi
+if "$bin" set set-assistant-options 'claude $(id)' 2>/dev/null; then fail "options with a \$ were accepted"; fi
 [ ! -s "$FAKE_STATE/calls" ] || fail "a refused value ran: $(cat "$FAKE_STATE/calls")"
 
 echo test > "$FAKE_STATE/refuse"
