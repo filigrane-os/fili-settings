@@ -84,7 +84,7 @@ Column {
             FiliTextField {
                 id: zoneField
                 width: 220
-                placeholder: Fili.tr("Search a city or a country code")
+                placeholder: Fili.tr("City or country code")
                 enabledState: !pane.busy && pane.time !== null && !pane.time.auto_zone
                 clearable: true
                 onTextEdited: suggestions = pane.matching(text)
