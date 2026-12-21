@@ -9,6 +9,7 @@ case "${1:-get}" in
     fonts) printf 'DejaVu Sans\nInter\nJost\n' ;;
     font) put font "$2" ;;
     icons) if [ -z "${2:-}" ]; then get icons theme; else put icons "$2"; fi ;;
+    reset) put accent default ;;
     header | footer | attention) if [ -z "${2:-}" ]; then get "$1" on; else put "$1" "$2"; fi ;;
     list)
         cur=$(get theme filigrane)

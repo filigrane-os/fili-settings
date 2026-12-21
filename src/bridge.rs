@@ -83,6 +83,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "openPath"]
         fn open_path(self: &Fili, path: &QString);
+        // The folders of the user's themes, sounds, wallpapers and the theme file (src/folders.rs): "" once opened, else why
+        #[qinvokable]
+        #[cxx_name = "openFolder"]
+        fn open_folder(self: &Fili, kind: &QString) -> QString;
         // "Ask Lia" header button: `fili-ai here` shows the small field of Lia scoped to this application; the button
         // shows only where the assistant (`fili-ai-daemon`) is installed
         #[qinvokable]
@@ -353,6 +357,10 @@ impl qobject::Fili {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn();
+    }
+
+    pub fn open_folder(&self, kind: &QString) -> QString {
+        QString::from(&crate::folders::open(&kind.to_string()).err().unwrap_or_default())
     }
 
     pub fn ask_lia(&self) {

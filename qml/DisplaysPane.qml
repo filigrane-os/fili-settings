@@ -3,6 +3,8 @@
 // output NAME scale X` (at once), `display-save` keeps the layout. Resolution, rotation, position and turning a screen off
 // stay in the displays panel of the bar, which takes a change back after 15 seconds unless it is confirmed. The brightness
 // of the built-in screen (`brightnessctl`) and the night light (`bar-toggle night get|off|auto|on`) are in their own section.
+// Identify runs `fili-shell identify`, Side by Side `display-save reset`; the saved layouts are listed, and one written by
+// display-save can be moved to the trash (`display-save remove FILE`, after asking).
 import QtQuick
 import Fili.Settings
 import Fili.UI
@@ -11,6 +13,7 @@ Column {
     id: pane
     property var host
     readonly property var v: host ? host.valuesOf("displays") : null
+    readonly property var profiles: v && v.profiles ? v.profiles : []
     readonly property bool busy: host ? host.busy : true
     readonly property var screens: v && v.screens ? v.screens : []
     width: parent ? parent.width : 0
@@ -166,6 +169,57 @@ Column {
                     label: Fili.tr("Arrange…")
                     enabledState: !pane.busy
                     onClicked: pane.host.set("set-display", "arrange")
+                }
+            }
+        }
+        PaneRow {
+            label: Fili.tr("Which screen is which")
+            note: Fili.tr("Identify shows each screen's name on it; Side by Side lines them up from the left, the built-in one first.")
+            Row {
+                spacing: FiliTheme.space2
+                FiliButton {
+                    objectName: "display-identify"
+                    anchors.verticalCenter: parent.verticalCenter
+                    label: Fili.tr("Identify")
+                    enabledState: !pane.busy
+                    onClicked: pane.host.set("set-display", "identify")
+                }
+                FiliButton {
+                    objectName: "display-reset"
+                    anchors.verticalCenter: parent.verticalCenter
+                    label: Fili.tr("Side by Side")
+                    enabledState: !pane.busy
+                    onClicked: pane.host.set("set-display", "reset")
+                }
+            }
+        }
+    }
+
+    PaneSection {
+        title: Fili.tr("Saved Layouts")
+        visible: pane.profiles.length > 0
+        Repeater {
+            model: pane.profiles
+            PaneRow {
+                id: profile
+                required property var modelData
+                // The screens of a profile, each named once with how many there are ("Samsung S24H85x × 3")
+                readonly property string screensText: {
+                    const n = {};
+                    for (const sc of modelData.screens || [])
+                        n[sc] = (n[sc] || 0) + 1;
+                    return Object.keys(n).map(k => n[k] > 1 ? k + " × " + n[k] : k).join(", ");
+                }
+                label: screensText || modelData.file
+                note: modelData.manual ? Fili.tr("Written by hand (%1): edit that file to change it.").replace("%1", modelData.file)
+                    : modelData.current ? Fili.tr("These screens, now.") : ""
+                FiliButton {
+                    visible: !profile.modelData.manual
+                    label: Fili.tr("Remove…")
+                    enabledState: !pane.busy
+                    onClicked: pane.host.confirmAsk(Fili.tr("Remove this saved layout?"),
+                                                    Fili.tr("The next time these screens are plugged in, they are placed as niri places them. The file goes to the trash."),
+                                                    Fili.tr("Remove"), "set-display", "remove " + profile.modelData.file)
                 }
             }
         }

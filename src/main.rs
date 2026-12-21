@@ -5,6 +5,7 @@ mod bridge;
 mod commands;
 mod context;
 mod ctl;
+mod folders;
 mod gui;
 mod i18n;
 mod logs;

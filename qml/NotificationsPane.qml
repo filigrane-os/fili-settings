@@ -92,6 +92,15 @@ Column {
                 onPicked: value => pane.host.set("set-default-sound", value)
             }
         }
+        PaneRow {
+            label: Fili.tr("Your own sounds")
+            note: Fili.tr("Sounds (WAV, OGG, FLAC, MP3, Opus) put in %1 join the list.").replace("%1", "~/.config/filigrane/sounds")
+            FiliButton {
+                objectName: "sounds-folder"
+                label: Fili.tr("Open Folder")
+                onClicked: pane.host.openFolder("sounds")
+            }
+        }
     }
     PaneSection {
         title: Fili.tr("Applications")

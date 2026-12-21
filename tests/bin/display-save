@@ -1,7 +1,11 @@
 #!/bin/sh
-# Fake display-save: the layout is changed until saved
+# Fake display-save: the layout is changed until saved; one profile of these screens once saved, which remove trashes
 . "$(dirname "$0")/fake.sh"
 case "${1:-}" in
-    status) echo "{\"state\":\"$(get saved changed)\",\"profiles\":[]}" ;;
-    "") put saved saved ;;
+    status) s=$(get saved changed)
+        p=""; [ "$(get profile none)" = kept ] && p='{"file":"Apple-Built-in.conf","screens":["Apple Built-in"],"current":true,"manual":false,"layouts":[]}'
+        echo "{\"state\":\"$s\",\"profiles\":[$p]}" ;;
+    "") put saved saved; put profile kept ;;
+    remove) [ "$2" = Apple-Built-in.conf ] || { echo "no such profile: $2" >&2; exit 1; }; put profile none; put saved unsaved ;;
+    reset) ;;
 esac

@@ -39,7 +39,7 @@ ApplicationWindow {
         // Personal
         { id: "appearance", label: Fili.tr("Appearance"), icon: "palette", category: "personal", file: "AppearancePane",
           keywords: Fili.tr("theme dark light accent colour toolbar status bar window"),
-          changes: { "set-theme": Fili.tr("Theme"), "set-mode": Fili.tr("Appearance"), "set-accent": Fili.tr("Accent colour"), "set-window-part": Fili.tr("Windows"), "set-font": Fili.tr("System font"), "set-app-icons": Fili.tr("Application icons") } },
+          changes: { "set-theme": Fili.tr("Theme"), "set-mode": Fili.tr("Appearance"), "set-accent": Fili.tr("Accent colour"), "set-window-part": Fili.tr("Windows"), "set-font": Fili.tr("System font"), "set-app-icons": Fili.tr("Application icons"), "set-theme-reset": Fili.tr("Theme") } },
         { id: "language", label: Fili.tr("Language"), icon: "globe", category: "personal", file: "LanguagePane",
           keywords: Fili.tr("language translation locale"),
           changes: { "set-language": Fili.tr("Language") } },
@@ -54,7 +54,7 @@ ApplicationWindow {
           changes: { "set-dnd": Fili.tr("Do not disturb"), "set-notify-fullscreen": Fili.tr("Notifications"), "set-notify-sound": Fili.tr("Sounds"), "set-plug-sound": Fili.tr("Sounds"), "set-default-sound": Fili.tr("Sounds"), "set-app-notify": Fili.tr("Notifications"), "set-app-sound": Fili.tr("Sounds") } },
         { id: "defaults", label: Fili.tr("Default Apps"), icon: "link", category: "personal", file: "DefaultsPane",
           keywords: Fili.tr("default applications browser mail open with edit with"),
-          changes: { "set-default-app": Fili.tr("Default application"), "set-editor-add": Fili.tr("Editors"), "set-editor-remove": Fili.tr("Editors") } },
+          changes: { "set-default-app": Fili.tr("Default application"), "set-editor-add": Fili.tr("Editors"), "set-editor-remove": Fili.tr("Editors"), "set-default-command": Fili.tr("Default application"), "set-editor-command": Fili.tr("Editors") } },
         { id: "assistant", label: Fili.tr("Assistant"), icon: "sparkles", category: "personal", file: "AssistantPane",
           keywords: Fili.tr("assistant agent model claude codex opencode ai"),
           changes: { "set-assistant-agent": Fili.tr("Agent"), "set-assistant-model": Fili.tr("Model"), "set-assistant-quick-model": Fili.tr("Model"), "set-assistant-options": Fili.tr("Options") } },
@@ -72,7 +72,7 @@ ApplicationWindow {
           keywords: Fili.tr("keyboard layout variant language input bepo azerty qwerty"),
           changes: { "set-keyboard": Fili.tr("Keyboard layout"), "set-keyboard-backlight": Fili.tr("Keyboard backlight") } },
         { id: "displays", label: Fili.tr("Displays"), icon: "monitor", category: "hardware", file: "DisplaysPane",
-          keywords: Fili.tr("display screen monitor scale resolution size brightness night light warm"),
+          keywords: Fili.tr("display screen monitor scale resolution size brightness night light warm profile identify"),
           changes: { "set-display-scale": Fili.tr("Scale"), "set-display": Fili.tr("Displays"), "set-brightness": Fili.tr("Brightness"), "set-night-light": Fili.tr("Night light") } },
         // Network
         { id: "network", label: Fili.tr("Wi-Fi"), icon: "wifi", category: "network", file: "NetworkPane",
@@ -130,6 +130,26 @@ ApplicationWindow {
     function missingOf(id) { return values._missing && values._missing[id] ? values._missing[id] : null; }
     readonly property var missing: pane !== "" ? missingOf(pane) : null
     readonly property bool blocked: missing !== null && missing.blocking
+    // The user's own folders (themes, sounds, wallpapers) and the theme file, created when missing; a text is why not
+    function openFolder(kind) {
+        const why = Fili.openFolder(kind);
+        refusal = why;
+        return why;
+    }
+    // A change that cannot be taken back asks first: confirmAsk(title, text, button, setting, value)
+    function confirmAsk(title, text, button, setting, value) {
+        confirm.title = title;
+        confirm.text = text;
+        confirm.confirmLabel = button;
+        confirm.setting = setting;
+        confirm.value = value;
+        confirm.open();
+    }
+    function askResetTheme() {
+        confirmAsk(Fili.tr("Remove your changes to the theme?"),
+                   Fili.tr("The colours and fonts you changed in theme.toml go back to those of the theme. The theme itself stays."),
+                   Fili.tr("Remove Changes"), "set-theme-reset", "tweaks");
+    }
     function set(setting, value) {
         const why = panes.change(setting, value);
         refusal = why;
@@ -289,6 +309,11 @@ ApplicationWindow {
         "set-wifi": { on: () => !win.busy, run: a => win.set("set-wifi", a) },
         "set-firewall": { on: () => !win.busy, run: a => win.set("set-firewall", a) },
         "set-firewall-mode": { on: () => !win.busy, run: a => win.set("set-firewall-mode", a) },
+        "set-theme-reset": { on: () => !win.busy, run: a => win.set("set-theme-reset", a) },
+        "set-default-command": { on: () => !win.busy, run: a => win.set("set-default-command", a) },
+        "set-editor-command": { on: () => !win.busy, run: a => win.set("set-editor-command", a) },
+        "open-folder": { on: () => true, run: a => win.openFolder(a) },
+        "reset-theme": { on: () => !win.busy, run: a => win.askResetTheme() },
         "about": { on: () => true, run: a => about.show() },
         "toggle-header": { on: () => true, run: a => win.showHeader = !win.showHeader },
         "toggle-footer": { on: () => true, run: a => win.showFooter = !win.showFooter },
@@ -525,6 +550,24 @@ ApplicationWindow {
             appName: "Réglages"
             tagline: Fili.tr("The settings of this computer")
             iconSource: "qrc:/qt/qml/Fili/Settings/icons/fili-settings.svg"
+        }
+        FiliDialog {
+            id: confirm
+            objectName: "confirm"
+            property string text
+            property string setting
+            property string value
+            cardWidth: 420
+            cancelLabel: Fili.tr("Cancel")
+            onAccepted: win.set(setting, value)
+            Text {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: confirm.text
+                font.family: FiliTheme.font
+                font.pixelSize: FiliTheme.size
+                color: FiliTheme.textSecondary
+            }
         }
         FiliTooltip { id: tooltip }
     }

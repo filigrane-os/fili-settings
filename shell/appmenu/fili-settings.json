@@ -30,6 +30,36 @@
    "label": "File",
    "children": [
     {
+     "label": "Open Themes Folder",
+     "exec": "fili-settings ctl --pid %pid action open-folder themes"
+    },
+    {
+     "label": "Edit Theme File",
+     "exec": "fili-settings ctl --pid %pid action open-folder theme-file"
+    },
+    {
+     "label": "Open Sounds Folder",
+     "exec": "fili-settings ctl --pid %pid action open-folder sounds"
+    },
+    {
+     "label": "Open Wallpapers Folder",
+     "exec": "fili-settings ctl --pid %pid action open-folder wallpapers"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Remove Theme Changes…",
+     "exec": "fili-settings ctl --pid %pid action reset-theme"
+    },
+    {
+     "label": "Identify Displays",
+     "exec": "fili-settings ctl --pid %pid action set-display identify"
+    },
+    {
+     "sep": true
+    },
+    {
      "label": "Close Window",
      "exec": "fili-settings ctl --pid %pid action close",
      "keys": "Ctrl+W"

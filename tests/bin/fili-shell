@@ -1,7 +1,7 @@
 #!/bin/sh
 # Fake fili-shell: the notification settings of the shell, two applications (one locked)
 . "$(dirname "$0")/fake.sh"
-[ "$1" = notification ] || exit 0
+[ "$1" = notification ] || exit 0  # identify, panel display: the calls are all the tests look at
 case "$2" in
     settings) echo "{\"dnd\":$(get dnd false),\"fullscreen\":true,\"sound\":$(get sound true),\"plug\":true,\"default_sound\":\"$(get default_sound Verre)\",\"sounds\":[{\"value\":\"Verre\",\"label\":\"Verre\"},{\"value\":\"Gong doux\",\"label\":\"Gong doux\"}],\"apps\":[{\"name\":\"fili-mail\",\"title\":\"Facteur\",\"group\":\"apps\",\"enabled\":$(get mail true),\"locked\":false,\"sound\":\"$(get mail_sound default)\"},{\"name\":\"fili-lock\",\"title\":\"Lock Screen\",\"group\":\"system\",\"enabled\":true,\"locked\":true,\"sound\":\"default\"}]}" ;;
     set) on=false; [ "$4" = on ] && on=true

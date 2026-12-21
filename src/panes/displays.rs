@@ -1,10 +1,12 @@
 //! Displays: `niri msg -j outputs` (the screens, their mode and scale) and `display-save status` (whether the layout of
 //! these screens is kept). A change of scale goes through `niri msg output NAME scale X`, applied at once; `save` keeps the
-//! layout (`display-save`, a kanshi profile). Resolution, rotation, position and turning a screen off can leave nothing
-//! to see: they stay in the displays panel of the bar (`arrange`), which takes them back after 15 seconds unless confirmed.
+//! layout (`display-save`, a kanshi profile); the saved profiles are listed and can be moved to the trash (`display-save
+//! remove FILE`). `reset` puts the screens side by side (`display-save reset`), `identify` shows each one's name on it
+//! (`fili-shell identify`). Resolution, rotation, position and turning a screen off can leave nothing to see: they stay in
+//! the displays panel of the bar (`arrange`), which takes them back after 15 seconds unless confirmed.
 
 use super::Pane;
-use crate::commands::{json_of, line, text_of};
+use crate::commands::{json_of, line, text_arg, text_of};
 use serde_json::{Value, json};
 
 pub const PANE: Pane = Pane {
@@ -22,6 +24,11 @@ fn output(v: &str) -> bool {
 
 fn scale(v: &str) -> bool {
     v.len() <= 5 && v.chars().all(|c| c.is_ascii_digit() || c == '.') && v.parse::<f64>().is_ok_and(|s| (0.5..=4.0).contains(&s))
+}
+
+/// A profile file of display-save, by its name in ~/.config/kanshi/profiles.d (display-save refuses any other)
+fn profile(v: &str) -> bool {
+    text_arg(v) && v.ends_with(".conf") && !v.contains('/') && !v.contains(char::is_whitespace)
 }
 
 /// 1 to 100: a screen at 0 % shows nothing, it is turned off with the screens of the bar instead
@@ -57,6 +64,9 @@ fn command(setting: &str, value: &str) -> Option<Vec<String>> {
         ("set-display-scale", [o, s]) if output(o) && scale(s) => Some(line(&["niri", "msg", "output", o, "scale", s])),
         ("set-display", ["save"]) => Some(line(&["display-save"])),
         ("set-display", ["arrange"]) => Some(line(&["fili-shell", "panel", "display"])),
+        ("set-display", ["reset"]) => Some(line(&["display-save", "reset"])),
+        ("set-display", ["identify"]) => Some(line(&["fili-shell", "identify"])),
+        ("set-display", ["remove", file]) if profile(file) => Some(line(&["display-save", "remove", file])),
         ("set-brightness", [p]) if percent(p) => Some(line(&["brightnessctl", "-q", "-c", "backlight", "set", &format!("{p}%")])),
         ("set-night-light", [m @ ("off" | "auto" | "on")]) => Some(line(&["bar-toggle", "night", m])),
         _ => None,
@@ -86,10 +96,21 @@ fn read() -> Value {
         })
         .unwrap_or_default();
     screens.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    let status = json_of(&["display-save", "status"]);
+    // The saved profiles: the file, the screens it is for, whether it places the screens now, whether it was written by hand
+    let profiles: Vec<Value> = status["profiles"]
+        .as_array()
+        .map(|l| {
+            l.iter()
+                .map(|p| json!({ "file": p["file"], "screens": p["screens"], "current": p["current"], "manual": p["manual"] }))
+                .collect()
+        })
+        .unwrap_or_default();
     json!({
         "available": !outputs.is_null(),
         "screens": screens,
-        "saved": json_of(&["display-save", "status"])["state"],
+        "saved": status["state"],
+        "profiles": profiles,
         // The built-in screen (null on a desktop) and the night light: off, auto (by the sun) or on (always warm)
         "brightness": brightness(&["brightnessctl", "-m", "-c", "backlight"]),
         "night": night(),
@@ -104,6 +125,9 @@ mod tests {
     fn changes() {
         assert_eq!(command("set-display-scale", "eDP-1 1.5").unwrap(), ["niri", "msg", "output", "eDP-1", "scale", "1.5"]);
         assert_eq!(command("set-display", "save").unwrap(), ["display-save"]);
+        assert_eq!(command("set-display", "reset").unwrap(), ["display-save", "reset"]);
+        assert_eq!(command("set-display", "identify").unwrap(), ["fili-shell", "identify"]);
+        assert_eq!(command("set-display", "remove A-B.conf").unwrap(), ["display-save", "remove", "A-B.conf"]);
         assert_eq!(command("set-brightness", "40").unwrap(), ["brightnessctl", "-q", "-c", "backlight", "set", "40%"]);
         assert_eq!(command("set-night-light", "auto").unwrap(), ["bar-toggle", "night", "auto"]);
         for (s, v) in [
@@ -120,6 +144,9 @@ mod tests {
             ("set-display-scale", "eDP;1 1"),
             ("set-display-scale", "eDP-1 1e0"),
             ("set-display", "off"),
+            ("set-display", "remove ../x.conf"),
+            ("set-display", "remove x.txt"),
+            ("set-display", "remove --all.conf"),
         ] {
             assert!(command(s, v).is_err(), "{s} {v:?}");
         }
