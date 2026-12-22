@@ -1,0 +1,72 @@
+# A pane declared by an application, every kind of row (tests/commands.sh drives it against tests/bin/fili-demo)
+v = 1
+name = "Demo"
+name_fr = "Démo"
+icon = "sliders-horizontal"
+category = "applications"
+keywords = ["demo", "test"]
+keywords_fr = ["démo", "essai"]
+program = "fili-demo"
+open = "fili-demo open ~/.config/demo.toml"
+open_label = "Open Demo Settings…"
+open_label_fr = "Ouvrir les réglages de Démo…"
+
+[[row]]
+id = "spare"
+kind = "switch"
+section = "Startup"
+section_fr = "Démarrage"
+label = "Open instantly"
+label_fr = "Ouvrir sans attendre"
+note = "Keeps a copy ready."
+get = "fili-demo spare status"
+set = "fili-demo spare %v"
+
+[[row]]
+id = "keymap"
+kind = "select"
+when = "spare"
+label = "Keys"
+get = "fili-demo keymap"
+set = "fili-demo keymap %v"
+values = [
+    { value = "default", label = "Default", label_fr = "Par défaut", note = "Ctrl+Shift+letter." },
+    { value = "mac", label = "Mac", note = "The Super key." },
+]
+
+[[row]]
+id = "ok"
+kind = "switch"
+label = "Last run went well"
+get = "fili-demo status"
+key = "last.ok"
+set = "fili-demo spare %v"
+on = "on"
+off = "off"
+
+[[row]]
+kind = "note"
+warn = true
+get = "fili-demo status"
+key = "warning"
+
+[[row]]
+id = "modules"
+kind = "list"
+section = "Modules"
+label = "Show, hide and order"
+items = "fili-demo list"
+set = "fili-demo %v %id"
+on = "enable"
+off = "disable"
+actions = [
+    { id = "up", label = "↑", run = "fili-demo step %id -1" },
+    { id = "side", label = "⇄", run = "fili-demo flip %id" },
+]
+
+[[row]]
+id = "reset"
+kind = "button"
+label = "Reset…"
+note = "Puts every module back."
+set = "fili-demo reset"

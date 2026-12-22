@@ -77,6 +77,11 @@ fn parse(text: &str) -> HashMap<String, String> {
     out
 }
 
+/// The language of the window ("fr", "en"...)
+pub fn language() -> String {
+    lang()
+}
+
 pub fn tr(s: &str) -> &str {
     catalog().get(s).map(String::as_str).unwrap_or(s)
 }

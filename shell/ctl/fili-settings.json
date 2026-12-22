@@ -339,5 +339,11 @@
       "label": "Close Window",
       "keys": "Ctrl+W"
     }
+  ],
+  "action_patterns": [
+    {
+      "pattern": "set:<pane_row>",
+      "summary": "Change a row of a pane an application declares (shell/settings/<pane>.toml): set:<pane>.<row> VALUE, on|off for a switch, ITEM on|off or ITEM ACTION for a list"
+    }
   ]
 }

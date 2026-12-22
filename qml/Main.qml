@@ -33,9 +33,17 @@ ApplicationWindow {
         { id: "personal", label: Fili.tr("Personal") },
         { id: "hardware", label: Fili.tr("Hardware") },
         { id: "network", label: Fili.tr("Network") },
-        { id: "system", label: Fili.tr("System") }
+        { id: "system", label: Fili.tr("System") },
+        { id: "applications", label: Fili.tr("Applications") }
     ]
-    readonly property var paneList: [
+    // The panes declared by applications (shell/settings/<id>.toml, src/manifests.rs), drawn by ManifestPane.qml. One named
+    // like a pane of the window takes its place.
+    readonly property var declared: JSON.parse(Fili.manifests())
+    readonly property var paneList: builtinPanes.filter(p => !declared.some(d => d.id === p.id)).concat(declared.map(d => ({
+        id: d.id, label: d.label, icon: d.icon, category: d.category, file: "ManifestPane", keywords: d.keywords, manifest: d,
+        changes: d.rows.filter(r => r.kind !== "note").reduce((all, r) => Object.assign(all, { ["set:" + d.id + "." + r.id]: r.label || d.label }), {})
+    })))
+    readonly property var builtinPanes: [
         // Personal
         { id: "appearance", label: Fili.tr("Appearance"), icon: "palette", category: "personal", file: "AppearancePane",
           keywords: Fili.tr("theme dark light accent colour toolbar status bar window"),
@@ -149,6 +157,11 @@ ApplicationWindow {
         confirmAsk(Fili.tr("Remove your changes to the theme?"),
                    Fili.tr("The colours and fonts you changed in theme.toml go back to those of the theme. The theme itself stays."),
                    Fili.tr("Remove Changes"), "set-theme-reset", "tweaks");
+    }
+    // What a declared pane does not show: the application's own settings (`open` of its manifest)
+    function openManifest(id) {
+        refusal = Fili.openManifest(id);
+        return refusal;
     }
     function set(setting, value) {
         const why = panes.change(setting, value);
@@ -329,6 +342,13 @@ ApplicationWindow {
         const space = text.indexOf(" ");
         const name = space < 0 ? text : text.slice(0, space);
         const arg = space < 0 ? "" : text.slice(space + 1).trim();
+        // set:<pane>.<row> VALUE: a row of a declared pane (an action_pattern of the catalog)
+        if (name.startsWith("set:")) {
+            if (busy)
+                return { ok: false, error: "action disabled now: " + name };
+            const why = set(name, arg);
+            return why !== "" ? { ok: false, error: why } : { ok: true };
+        }
         const a = actions[name];
         if (!a)
             return { ok: false, error: "unknown action: " + name + " (fili-settings ctl actions lists them)" };
