@@ -211,6 +211,8 @@ ApplicationWindow {
             return Fili.tr("Applying… the system may ask for a password");
         if (problem !== "")
             return problem;
+        if (panes.done.startsWith("set-lock-setup"))
+            return Fili.tr("The lock screen setup of the shell is open.");
         if (panes.done !== "") {
             const name = changeNames[panes.done.split(" ")[0]];
             return Fili.tr("%1 changed").replace("%1", name || panes.done);
@@ -223,7 +225,14 @@ ApplicationWindow {
 
     onPaneChanged: Qt.callLater(publishContext)
     onValuesChanged: Qt.callLater(publishContext)
-    onActiveChanged: if (active) attentionText = ""
+    onActiveChanged: {
+        if (!active)
+            return;
+        attentionText = "";
+        // A sign drawn or a finger added in the lock screen setup of the shell: read the pane again on coming back
+        if (pane === "lock" && !busy)
+            panes.load("lock");
+    }
     Component.onCompleted: {
         const start = Fili.startPane();
         if (start !== "")
@@ -302,6 +311,7 @@ ApplicationWindow {
         "set-unlock-sign": { on: () => !win.busy, run: a => win.set("set-unlock-sign", a) },
         "set-unlock-fingerprint": { on: () => !win.busy, run: a => win.set("set-unlock-fingerprint", a) },
         "set-sign-clear": { on: () => !win.busy, run: a => win.set("set-sign-clear", a) },
+        "set-lock-setup": { on: () => !win.busy, run: a => win.set("set-lock-setup", a) },
         "set-login-add": { on: () => !win.busy, run: a => win.set("set-login-add", a) },
         "set-login-edit": { on: () => !win.busy, run: a => win.set("set-login-edit", a) },
         "set-login-remove": { on: () => !win.busy, run: a => win.set("set-login-remove", a) },

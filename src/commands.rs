@@ -14,11 +14,14 @@ use std::process::{Command, Stdio};
 pub use crate::panes::ALL;
 
 /// The id of a pane named on the command line or by ctl. The ids are the page ids of the Settings window of the shell;
-/// `power` and `display` are the names there of the panes Energy and Displays.
+/// `power` and `display` are the names there of the panes Energy and Displays, `files` and `term` of the panes Casier and
+/// Aéroport declare (shell/settings/casier.toml, aeroport.toml).
 pub fn pane_id(name: &str) -> Option<&'static str> {
     let name = match name {
         "power" => "energy",
         "display" => "displays",
+        "files" => "casier",
+        "term" => "aeroport",
         _ => name,
     };
     crate::manifests::get(name).map(|m| m.id.as_str()).or_else(|| ALL.iter().map(|p| p.id).find(|p| *p == name))

@@ -72,6 +72,7 @@ has "$("$bin" get about)" '"host":"demo"'
 "$bin" set set-assistant-options claude --add-dir "~"
 "$bin" set set-unlock-fingerprint on
 "$bin" set set-sign-clear yes
+"$bin" set set-lock-setup yes
 "$bin" set set-login-add "Syncthing	syncthing serve --no-browser"
 "$bin" set set-login-item proton-bridge off
 "$bin" set set-login-edit "syncthing	Sync	syncthing serve"
@@ -92,6 +93,7 @@ has "$("$bin" get assistant)" '"model":"opus"'
 has "$("$bin" get assistant)" '"args":"--add-dir ~"'
 has "$("$bin" get lock)" '"sign":{"enabled":false,"set":false}'
 has "$("$bin" get lock)" '"fingerprint":{"enabled":true'
+has "$(cat "$FAKE_STATE/calls")" "fili-shell lock-setup"
 has "$("$bin" get login)" '"command":"protonmail-bridge --noninteractive","enabled":false,"id":"proton-bridge","name":"Proton Bridge"'
 has "$("$bin" get login)" '"command":"syncthing serve","enabled":true,"id":"syncthing","name":"Sync"'
 has "$("$bin" get workspaces)" '"app":"fili-im","layout":"float","workspace":"2"'
@@ -238,6 +240,9 @@ done
 mkdir -p "$XDG_CONFIG_HOME/filigrane/settings"
 sed 's/^name = "Demo"/name = "Mine"/' "$here/manifests/good/demo.toml" > "$XDG_CONFIG_HOME/filigrane/settings/updates.toml"
 has "$("$bin" get updates)" '"rows":{"keymap":"mac"'
+# The page names of the shell's old Settings window reach the panes that replaced them
+cp "$XDG_CONFIG_HOME/filigrane/settings/updates.toml" "$XDG_CONFIG_HOME/filigrane/settings/aeroport.toml"
+has "$("$bin" get term)" '"rows":{"keymap":"mac"'
 for f in "$here"/manifests/good/*.toml; do "$bin" lint "$f" || fail "lint refused $f"; done
 for f in "$here"/manifests/bad/*.toml; do if "$bin" lint "$f" 2>/dev/null; then fail "lint accepted $f"; fi; done
 echo "tests/commands.sh: ok"

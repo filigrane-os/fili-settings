@@ -1,5 +1,5 @@
 //! Assistant: `fili-assistant status` (JSON) and `fili-assistant set agent|model|agent-model VALUE`, `set args AGENT
-//! OPTIONS`. Installing an agent and signing in open a terminal: they stay in the Settings of the shell and in fili-ai.
+//! OPTIONS`. Installing an agent and signing in open a terminal: they stay in fili-ai.
 
 use super::Pane;
 use crate::commands::{json_of, line, word};

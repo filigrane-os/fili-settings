@@ -206,6 +206,10 @@
       "args": "CONFIRM"
     },
     {
+      "name": "set-lock-setup",
+      "args": "CONFIRM"
+    },
+    {
       "name": "set-login-add",
       "args": "NAME COMMAND"
     },
