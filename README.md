@@ -41,6 +41,7 @@ Measured on the real window (real commands, not the fakes) under niri, after it 
 | Version | CPU at rest | CPU busy | PSS | Private | RSS | Notes |
 |---|---:|---:|---:|---:|---:|---|
 | 0.1.0 | 0 % | ~2 % | 87 MiB | 52 MiB | 152 MiB | 2026-12-21, 20 panes, kit fili-ui 0.42.1; nothing runs when the window is closed |
+| 0.2.0 | 0 % | ~2 % | 84 MiB | 50 MiB | 149 MiB | 2026-12-22, 20 panes + the panes applications declare, kit fili-ui 0.42.1 |
 
 ## Build
 
