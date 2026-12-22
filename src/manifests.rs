@@ -273,7 +273,8 @@ pub fn problems(m: &Manifest) -> Vec<String> {
                 p.push(format!("{at}: {k}: 1-400 characters"));
             }
         }
-        if r.label.is_none() && !(note && (r.note.is_some() || r.get.is_some())) {
+        // A note is its text; radio cards carry their own labels under the title of their section
+        if r.label.is_none() && !(note && (r.note.is_some() || r.get.is_some())) && !(r.kind == "radio" && r.section.is_some()) {
             p.push(format!("{at}: a label"));
         }
         if let Some(w) = &r.when
