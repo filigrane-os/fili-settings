@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0 (2026-12-22)
+
+- Panes applications declare: a file `shell/settings/<id>.toml` (in `/usr/share/filigrane`, `/usr/local/share/filigrane`
+  or `~/.local/share/filigrane`) adds a pane to the grid, under Applications or the category it names, with switches,
+  choices, buttons, notes and lists that run the commands of the application (docs/api.md "Settings"). A file with the
+  id of a pane of Réglages replaces it. `fili-settings lint` and `scripts/fili-settings-lint` check such files;
+  `fili-settings ctl` changes their rows with `set:<pane>.<row>`. Passerelle, Quai, Casier, Aéroport and Arrivage
+  (Updates) come this way.
+- Lock Screen: Draw… and Add… open the lock screen setup of the shell (`fili-shell lock-setup`), where the sign is drawn
+  and a finger added; the pane reads its state again when the window comes back to the front.
+- What the Settings window of the shell had and Réglages lacked: folders of themes, sounds and wallpapers, saved display
+  layouts, Identify and Side by Side, a program of your own as a default application or an editor; removing a theme's
+  changes asks first.
+- `files` and `term`, the page ids of the shell, name the panes of Casier and Aéroport.
+
 ## 0.1.0 (2026-12-21)
 
 - The window: a grid of panes by category (Personal, Hardware, Network, System), Back / Forward, Show All (Ctrl+L), search
