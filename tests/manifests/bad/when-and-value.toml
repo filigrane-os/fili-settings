@@ -1,0 +1,13 @@
+v = 1
+name = "Bad"
+category = "system"
+program = "fili-demo"
+
+[[row]]
+id = "x"
+kind = "select"
+label = "X"
+when = "y"
+get = "fili-demo keymap"
+set = "fili-demo keymap %v"
+values = [{ value = "-rf" }]

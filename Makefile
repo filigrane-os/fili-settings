@@ -31,6 +31,8 @@ test: build
 	python3 -I scripts/check-shell-menu.py
 	python3 -I scripts/check-header-icon.py
 	python3 -I scripts/fili-api-lint --app .
+	python3 -I scripts/fili-settings-lint tests/manifests/good/*.toml
+	for f in tests/manifests/bad/*.toml; do if python3 -I scripts/fili-settings-lint $$f 2>/dev/null; then echo "fili-settings-lint accepted $$f"; exit 1; fi; done
 
 check:
 	$(CARGO) fmt --check

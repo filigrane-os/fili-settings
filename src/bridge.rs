@@ -102,6 +102,13 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "startPane"]
         fn start_pane(self: &Fili) -> QString;
+        // The panes declared by applications (shell/settings/*.toml), as JSON for the grid and ManifestPane.qml
+        #[qinvokable]
+        fn manifests(self: &Fili) -> QString;
+        // Opens what a declared pane does not show (its `open`): "" when it started, else why not
+        #[qinvokable]
+        #[cxx_name = "openManifest"]
+        fn open_manifest(self: &Fili, id: &QString) -> QString;
     }
 
     extern "RustQt" {
@@ -387,6 +394,14 @@ impl qobject::Fili {
 
     pub fn start_pane(&self) -> QString {
         QString::from(&pane_arg().unwrap_or_default())
+    }
+
+    pub fn manifests(&self) -> QString {
+        QString::from(&crate::manifests::for_window(i18n::language() == "fr").to_string())
+    }
+
+    pub fn open_manifest(&self, id: &QString) -> QString {
+        QString::from(&crate::manifests::open(&id.to_string()).err().unwrap_or_default())
     }
 
     pub fn copy_text(&self, text: &QString) {

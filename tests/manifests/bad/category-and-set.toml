@@ -1,0 +1,11 @@
+v = 1
+name = "Bad"
+category = "apps"
+program = "fili-demo"
+
+[[row]]
+id = "x"
+kind = "switch"
+label = "X"
+get = "fili-demo spare status"
+set = "fili-demo spare"

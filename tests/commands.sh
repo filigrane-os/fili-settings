@@ -72,6 +72,7 @@ has "$("$bin" get about)" '"host":"demo"'
 "$bin" set set-assistant-options claude --add-dir "~"
 "$bin" set set-unlock-fingerprint on
 "$bin" set set-sign-clear yes
+"$bin" set set-lock-setup yes
 "$bin" set set-login-add "Syncthing	syncthing serve --no-browser"
 "$bin" set set-login-item proton-bridge off
 "$bin" set set-login-edit "syncthing	Sync	syncthing serve"
@@ -92,6 +93,7 @@ has "$("$bin" get assistant)" '"model":"opus"'
 has "$("$bin" get assistant)" '"args":"--add-dir ~"'
 has "$("$bin" get lock)" '"sign":{"enabled":false,"set":false}'
 has "$("$bin" get lock)" '"fingerprint":{"enabled":true'
+has "$(cat "$FAKE_STATE/calls")" "fili-shell lock-setup"
 has "$("$bin" get login)" '"command":"protonmail-bridge --noninteractive","enabled":false,"id":"proton-bridge","name":"Proton Bridge"'
 has "$("$bin" get login)" '"command":"syncthing serve","enabled":true,"id":"syncthing","name":"Sync"'
 has "$("$bin" get workspaces)" '"app":"fili-im","layout":"float","workspace":"2"'
@@ -211,4 +213,36 @@ mkdir -p "$FAKE_STATE/nobin"
 for p in "$here"/bin/*; do [ "$(basename "$p")" = fili-sound ] || ln -s "$p" "$FAKE_STATE/nobin/"; done
 for c in sh cat mkdir basename printf dirname; do ln -sf "$(command -v "$c")" "$FAKE_STATE/nobin/$c"; done
 has "$(PATH="$FAKE_STATE/nobin" "$bin" get sound)" '"missing":["fili-sound"]'
+# Panes declared by applications (shell/settings/<id>.toml): read, changed, a bad value runs nothing, one's own wins
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_DATA_DIRS="$FAKE_STATE/none"
+mkdir -p "$XDG_DATA_HOME/filigrane/shell/settings"
+cp "$here/manifests/good/demo.toml" "$XDG_DATA_HOME/filigrane/shell/settings/"
+has "$("$bin" get demo)" '"rows":{"keymap":"default","ok":"on","row-4":null,"spare":"off"}'
+has "$("$bin" get demo)" '"items":{"modules":[{"group":"left","id":"clock","label":"Clock","on":true}'
+"$bin" set set:demo.spare on
+"$bin" set set:demo.keymap mac
+"$bin" set set:demo.modules clock off
+"$bin" set set:demo.modules news up
+"$bin" set set:demo.reset ""
+has "$(cat "$FAKE_STATE/calls")" "fili-demo spare on"
+has "$(cat "$FAKE_STATE/calls")" "fili-demo disable clock"
+has "$(cat "$FAKE_STATE/calls")" "fili-demo step news -1"
+has "$(cat "$FAKE_STATE/calls")" "fili-demo reset"
+has "$("$bin" get demo)" '"keymap":"mac"'
+has "$("$bin" get demo)" '"spare":"on"'
+: > "$FAKE_STATE/calls"
+for bad in "set:demo.keymap tmux" "set:demo.spare maybe" "set:demo.modules clock;rm on" "set:demo.modules clock nothing" "set:demo.nothing on" "set:other.spare on"; do
+    # shellcheck disable=SC2086
+    if "$bin" set $bad 2>/dev/null; then fail "set $bad was accepted"; fi
+done
+[ ! -s "$FAKE_STATE/calls" ] || fail "a refused value ran: $(cat "$FAKE_STATE/calls")"
+# One's own manifest wins over the application's, and a manifest named like a pane of the window takes its place
+mkdir -p "$XDG_CONFIG_HOME/filigrane/settings"
+sed 's/^name = "Demo"/name = "Mine"/' "$here/manifests/good/demo.toml" > "$XDG_CONFIG_HOME/filigrane/settings/updates.toml"
+has "$("$bin" get updates)" '"rows":{"keymap":"mac"'
+# The page names of the shell's old Settings window reach the panes that replaced them
+cp "$XDG_CONFIG_HOME/filigrane/settings/updates.toml" "$XDG_CONFIG_HOME/filigrane/settings/aeroport.toml"
+has "$("$bin" get term)" '"rows":{"keymap":"mac"'
+for f in "$here"/manifests/good/*.toml; do "$bin" lint "$f" || fail "lint refused $f"; done
+for f in "$here"/manifests/bad/*.toml; do if "$bin" lint "$f" 2>/dev/null; then fail "lint accepted $f"; fi; done
 echo "tests/commands.sh: ok"

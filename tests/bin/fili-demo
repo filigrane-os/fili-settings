@@ -1,0 +1,13 @@
+#!/bin/sh
+# Fake application with a declared pane (tests/manifests/good/demo.toml): a switch, a choice, a list of items and a button.
+. "$(dirname "$0")/fake.sh"
+case "$1" in
+    spare) case "${2:-}" in status) get spare off ;; on | off) put spare "$2" ;; *) exit 2 ;; esac ;;
+    keymap) if [ -n "${2:-}" ]; then put keymap "$2"; else get keymap default; fi ;;
+    status) echo "{\"last\":{\"ok\":$(get ok true)},\"warning\":$(get warning null)}" ;;
+    list) echo "[{\"id\":\"clock\",\"label\":\"Clock\",\"on\":$(get clock true),\"group\":\"left\"},{\"id\":\"news\",\"label\":\"News\",\"on\":false,\"group\":\"right\"}]" ;;
+    enable) put "$2" true ;;
+    disable) put "$2" false ;;
+    step | flip | reset | open) ;;
+    *) echo "fake fili-demo: $*" >&2; exit 2 ;;
+esac

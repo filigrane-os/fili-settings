@@ -9,6 +9,7 @@ mod folders;
 mod gui;
 mod i18n;
 mod logs;
+mod manifests;
 mod panes;
 mod theme;
 mod window;
@@ -20,7 +21,8 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: fili-settings [--pane PANE] [--no-header] [--no-footer]   open the window (on a pane)
        fili-settings get PANE          what a pane shows, as JSON (the pane ids of --pane)
        fili-settings set SETTING VALUE...   change a setting through the command that owns it
-       fili-settings ctl [--pid PID] action NAME [ARG] | state | actions";
+       fili-settings ctl [--pid PID] action NAME [ARG] | state | actions
+       fili-settings lint FILE.toml...   check panes declared by applications (shell/settings/<id>.toml)";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -67,6 +69,16 @@ fn main() -> ExitCode {
                 return ExitCode::from(2);
             }
         },
+        Some("lint") if args.len() >= 2 => args[1..].iter().fold(true, |ok, f| {
+            let id = std::path::Path::new(f).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+            match std::fs::read_to_string(f).map_err(|e| vec![e.to_string()]).and_then(|t| manifests::parse(&id, &t)) {
+                Ok(_) => ok,
+                Err(problems) => {
+                    problems.iter().for_each(|p| eprintln!("{f}: {p}"));
+                    false
+                }
+            }
+        }),
         _ => return usage(),
     };
     if ok { ExitCode::SUCCESS } else { ExitCode::FAILURE }

@@ -206,6 +206,10 @@
       "args": "CONFIRM"
     },
     {
+      "name": "set-lock-setup",
+      "args": "CONFIRM"
+    },
+    {
       "name": "set-login-add",
       "args": "NAME COMMAND"
     },
@@ -338,6 +342,12 @@
       "name": "close",
       "label": "Close Window",
       "keys": "Ctrl+W"
+    }
+  ],
+  "action_patterns": [
+    {
+      "pattern": "set:<pane_row>",
+      "summary": "Change a row of a declared pane (shell/settings/<pane>.toml): set:<pane>.<row> VALUE, or ITEM on|off|ACTION for a list"
     }
   ]
 }

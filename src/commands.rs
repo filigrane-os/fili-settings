@@ -14,23 +14,33 @@ use std::process::{Command, Stdio};
 pub use crate::panes::ALL;
 
 /// The id of a pane named on the command line or by ctl. The ids are the page ids of the Settings window of the shell;
-/// `power` and `display` are the names there of the panes Energy and Displays.
+/// `power` and `display` are the names there of the panes Energy and Displays, `files` and `term` of the panes Casier and
+/// Aéroport declare (shell/settings/casier.toml, aeroport.toml).
 pub fn pane_id(name: &str) -> Option<&'static str> {
     let name = match name {
         "power" => "energy",
         "display" => "displays",
+        "files" => "casier",
+        "term" => "aeroport",
         _ => name,
     };
-    ALL.iter().map(|p| p.id).find(|p| *p == name)
+    crate::manifests::get(name).map(|m| m.id.as_str()).or_else(|| ALL.iter().map(|p| p.id).find(|p| *p == name))
 }
 
 /// The pane that shows a setting
 pub fn pane_of(setting: &str) -> Option<&'static str> {
+    if setting.starts_with("set:") {
+        return crate::manifests::pane_of(setting);
+    }
     ALL.iter().find(|p| p.settings.contains(&setting)).map(|p| p.id)
 }
 
 /// The command a change runs: program and arguments, never through a shell. An error says what is wrong with the value.
 pub fn command(setting: &str, value: &str) -> Result<Vec<String>, String> {
+    if setting.starts_with("set:") {
+        let words = crate::manifests::command(setting, value.trim()).ok_or_else(|| format!("unknown setting: {setting}"))?;
+        return words.ok_or_else(|| format!("{setting}: invalid value {value:?}"));
+    }
     let pane = ALL.iter().find(|p| p.settings.contains(&setting)).ok_or_else(|| format!("unknown setting: {setting}"))?;
     (pane.command)(setting, value.trim()).ok_or_else(|| format!("{setting}: invalid value {value:?}"))
 }
@@ -49,13 +59,18 @@ pub fn read(pane: &str) -> Value {
 /// command reads (a missing `fili-sound` is not a sound server that does not answer).
 pub fn read_checked(pane: &str) -> (Value, Vec<String>) {
     MISSING.with(|m| m.borrow_mut().clear());
-    let value = ALL.iter().find(|p| p.id == pane).map_or(Value::Object(Default::default()), |p| (p.read)());
+    // A manifest named like a pane of the window takes its place
+    let value = match crate::manifests::get(pane) {
+        Some(m) => crate::manifests::read(m),
+        None => ALL.iter().find(|p| p.id == pane).map_or(Value::Object(Default::default()), |p| (p.read)()),
+    };
     (value, MISSING.with(|m| std::mem::take(&mut *m.borrow_mut())))
 }
 
 /// Whether a missing command leaves the pane with nothing to show (one of its `needs`)
 pub fn blocking(pane: &str, missing: &[String]) -> bool {
-    ALL.iter().find(|p| p.id == pane).is_some_and(|p| missing.iter().any(|m| p.needs.contains(&m.as_str())))
+    crate::manifests::get(pane).is_none()
+        && ALL.iter().find(|p| p.id == pane).is_some_and(|p| missing.iter().any(|m| p.needs.contains(&m.as_str())))
 }
 
 thread_local! {

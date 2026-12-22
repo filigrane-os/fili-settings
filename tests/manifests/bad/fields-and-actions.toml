@@ -1,0 +1,12 @@
+v = 1
+name = "Bad"
+category = "system"
+program = "fili-demo"
+colour = "red"
+
+[[row]]
+id = "x"
+kind = "list"
+label = "X"
+items = "fili-demo list"
+actions = [{ id = "on", label = "On", run = "fili-demo step" }]

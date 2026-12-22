@@ -17,7 +17,12 @@
   "Add": "Ajouter",
   "Add a Layout": "Ajouter une disposition",
   "Add a Program…": "Ajouter un programme…",
-  "Add a finger in the Settings of the shell (Lock Screen).": "Ajoutez un doigt dans les Réglages du shell (Écran verrouillé).",
+  "Add a finger before you turn this on.": "Ajoutez un doigt avant de l'activer.",
+  "Add a finger": "Ajouter un doigt",
+  "Add…": "Ajouter…",
+  "Draw a sign": "Dessiner un signe",
+  "Draw another sign": "Dessiner un autre signe",
+  "Draw…": "Dessiner…",
   "Add an application": "Ajouter une application",
   "Add an editor": "Ajouter un éditeur",
   "Added to the command of the agent. Only plain options: letters, digits, spaces and . _ : / = ~ , @ + -": "Ajoutées à la commande de l’agent. Options simples seulement : lettres, chiffres, espaces et . _ : / = ~ , @ + -",
@@ -212,7 +217,7 @@
   "No login item": "Aucun programme à l’ouverture",
   "No output": "Aucune sortie",
   "No setting matches “%1”": "Aucun réglage ne correspond à « %1 »",
-  "No sign yet: draw one in the Settings of the shell (Lock Screen).": "Pas encore de signe : dessinez-en un dans les Réglages du shell (Écran verrouillé).",
+  "No sign yet: draw one first.": "Pas encore de signe : dessinez-en un d'abord.",
   "No sound": "Aucun son",
   "No sound server answers: PipeWire is not running in this session.": "Aucun serveur de son ne répond : PipeWire ne tourne pas dans cette session.",
   "None": "Aucune",
@@ -438,5 +443,8 @@
   "Written by hand (%1): edit that file to change it.": "Écrit à la main (%1) : modifiez ce fichier pour le changer.",
   "Your changes": "Vos modifications",
   "Your own sounds": "Vos propres sons",
-  "Your own themes": "Vos propres thèmes"
+  "Your own themes": "Vos propres thèmes",
+  "More Settings…": "Plus de réglages…",
+  "The lock screen setup of the shell is open.": "Le réglage de l'écran verrouillé du shell est ouvert.",
+  "The list could not be read.": "La liste n'a pas pu être lue."
 }
