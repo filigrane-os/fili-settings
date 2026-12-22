@@ -343,7 +343,7 @@
   "action_patterns": [
     {
       "pattern": "set:<pane_row>",
-      "summary": "Change a row of a pane an application declares (shell/settings/<pane>.toml): set:<pane>.<row> VALUE, on|off for a switch, ITEM on|off or ITEM ACTION for a list"
+      "summary": "Change a row of a declared pane (shell/settings/<pane>.toml): set:<pane>.<row> VALUE, or ITEM on|off|ACTION for a list"
     }
   ]
 }
