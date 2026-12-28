@@ -8,8 +8,11 @@
 //! of a name or of a setting and runs programs.
 
 use serde_json::Value;
+use std::fs::{File, OpenOptions};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 pub use crate::panes::ALL;
 
@@ -167,19 +170,50 @@ pub fn lines_of(words: &[&str]) -> Value {
 pub fn run(words: &[String]) -> Result<(), String> {
     let program = find(&words[0]).ok_or_else(|| format!("{} is not installed", words[0]))?;
     log::info!("run: {}", words.join(" "));
-    let out = Command::new(program).args(&words[1..]).stdin(Stdio::null()).output().map_err(|e| format!("{}: {e}", words[0]))?;
-    if out.status.success() {
+    // Not pipes: a command that leaves a program running (`setsid -f wallpaper` and its swaybg) hands it its outputs,
+    // and reading a pipe to its end would wait as long as that program runs. The errors go to a file, already unlinked.
+    let (mut errors, stderr) = error_file().map_err(|e| format!("{}: {e}", words[0]))?;
+    let status = Command::new(program)
+        .args(&words[1..])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(stderr)
+        .status()
+        .map_err(|e| format!("{}: {e}", words[0]))?;
+    if status.success() {
         return Ok(());
     }
-    let err = String::from_utf8_lossy(&out.stderr);
+    let mut bytes = Vec::new();
+    errors.seek(SeekFrom::Start(0)).and_then(|_| errors.read_to_end(&mut bytes)).map_err(|e| format!("{}: {e}", words[0]))?;
+    let err = String::from_utf8_lossy(&bytes);
     let line = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
     let why = line.split_once(": ").map_or(line.clone(), |(_, why)| why.to_string());
     Err(if why.is_empty() { format!("{} failed", words.join(" ")) } else { why })
 }
 
+/// A file without a name for the errors of a command: the handle that reads it, and the one the command writes to
+fn error_file() -> std::io::Result<(File, File)> {
+    static COUNT: AtomicU32 = AtomicU32::new(0);
+    let dir = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
+    let path = dir.join(format!("fili-settings-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
+    let file = OpenOptions::new().read(true).append(true).create_new(true).open(&path)?;
+    std::fs::remove_file(&path)?;
+    let writer = file.try_clone()?;
+    Ok((file, writer))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_change_does_not_wait_for_what_it_leaves_running() {
+        let start = std::time::Instant::now();
+        run(&line(&["sh", "-c", "sleep 20 & exit 0"])).unwrap();
+        let why = run(&line(&["sh", "-c", "sleep 20 & echo 'sh: no such image' >&2; exit 1"])).unwrap_err();
+        assert_eq!(why, "no such image");
+        assert!(start.elapsed() < std::time::Duration::from_secs(10));
+    }
 
     #[test]
     fn every_setting_belongs_to_one_pane() {
