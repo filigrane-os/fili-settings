@@ -23,11 +23,19 @@ Row {
         enabledState: root.enabledState
         Accessible.name: root.accessibleName
         onMoved: v => held = Math.max(root.min / 100, v)
+        // The level chosen stays shown while its command runs: the one read is still the old one
         onReleased: {
             if (held >= 0 && Math.round(held * 100) !== root.percent)
                 root.chosen(Math.round(held * 100));
-            held = -1;
+            else
+                held = -1;
         }
+    }
+    // Back to the level read once the pane was read again, or the change ended (done or failed)
+    onPercentChanged: slider.held = -1
+    onEnabledStateChanged: {
+        if (enabledState)
+            slider.held = -1;
     }
     Text {
         id: shown

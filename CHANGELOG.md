@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 (2026-12-28)
+
+- A change no longer leaves the window busy, with every setting greyed out, when its command leaves a program running (choosing a wallpaper).
+- A level slider (brightness, volume) no longer jumps back to the old level before showing the new one.
+
 ## 0.3.0 (2026-12-27)
 
 - Themes may bring ornaments ([decor] of the theme file, see the noel theme): snow, a frame and figures around the window, in the sidebar, on dialogs and buttons. A window that is already open takes them, and gives them back, when the theme changes. Nothing changes under a theme without them (fili-ui kit v0.43.1).
