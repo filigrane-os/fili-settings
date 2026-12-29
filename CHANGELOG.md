@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 (2026-12-29)
+
+- The controls no longer blink when a setting is changed: they are greyed out only when the change lasts, and never for a level (brightness, volume) or the mute. A setting chosen meanwhile is applied right after.
+- The volume no longer jumps back to the old level before showing the new one.
+
 ## 0.3.1 (2026-12-28)
 
 - A change no longer leaves the window busy, with every setting greyed out, when its command leaves a program running (choosing a wallpaper).
