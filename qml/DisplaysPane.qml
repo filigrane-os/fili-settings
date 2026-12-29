@@ -122,6 +122,7 @@ Column {
                 percent: pane.v && pane.v.brightness ? pane.v.brightness : 0
                 min: 1
                 enabledState: !pane.busy
+                changing: pane.host ? pane.host.changing : false
                 accessibleName: Fili.tr("Brightness")
                 onChosen: p => pane.host.set("set-brightness", String(p))
             }

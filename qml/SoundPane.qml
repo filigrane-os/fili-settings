@@ -54,33 +54,15 @@ Column {
                         enabledState: !pane.busy && side.current !== null
                         onClicked: pane.host.set("set-mute", side.modelData.target + (side.current.muted ? " off" : " on"))
                     }
-                    FiliSlider {
-                        id: slider
-                        // The value under the finger while it moves, the device's otherwise
-                        property real held: -1
+                    PercentSlider {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: side.width - mute.width - percent.width - 2 * FiliTheme.space2
-                        value: held >= 0 ? held : side.current ? Math.min(100, side.current.volume) / 100 : 0
-                        steps: 20
-                        enabledState: !pane.busy && side.current !== null
-                        Accessible.name: Fili.tr("Volume")
-                        onMoved: v => held = v
-                        onReleased: {
-                            if (held >= 0)
-                                pane.host.set("set-volume", side.modelData.target + " " + Math.round(held * 100));
-                            held = -1;
-                        }
-                    }
-                    Text {
-                        id: percent
-                        width: 40
-                        anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: Text.AlignRight
-                        text: side.current ? Math.round(slider.value * 100) + " %" : ""
-                        font.family: FiliTheme.font
-                        font.pixelSize: FiliTheme.sizeSmall
-                        font.features: { "tnum": 1 }
-                        color: FiliTheme.textSecondary
+                        width: side.width - mute.width - parent.spacing
+                        percent: side.current ? side.current.volume : 0
+                        known: side.current !== null
+                        enabledState: !pane.busy && known
+                        changing: pane.host ? pane.host.changing : false
+                        accessibleName: Fili.tr("Volume")
+                        onChosen: p => pane.host.set("set-volume", side.modelData.target + " " + p)
                     }
                 }
             }

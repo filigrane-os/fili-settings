@@ -117,7 +117,15 @@ ApplicationWindow {
     property var forwardStack: []
     readonly property var current: paneList.find(p => p.id === pane) || null
     readonly property var values: panes.values !== "" ? JSON.parse(panes.values) : ({})
-    readonly property bool busy: panes.busy
+    // A change runs or waits for its turn
+    readonly property bool changing: panes.busy || waiting.length > 0
+    // The controls are disabled and the footer says so: only once a change lasts, or a short one would make them all blink.
+    // Never for a level or the mute, which ask nothing and are often changed again at once.
+    property bool busy: false
+    // The changes chosen while another one runs and the controls still answer, in order: [setting, value]
+    property var waiting: []
+    property string runningSetting: ""
+    readonly property var levels: ["set-brightness", "set-keyboard-backlight", "set-volume", "set-mute"]
     // A change that could not start (a bad value from ctl): shown in the footer like a failure
     property string refusal: ""
     property bool showHeader: Fili.header()
@@ -164,9 +172,34 @@ ApplicationWindow {
         return refusal;
     }
     function set(setting, value) {
+        if (changing) {
+            // The last value chosen for a setting is the one that counts
+            waiting = waiting.filter(w => w[0] !== setting || (setting === "set-volume" && w[1].split(" ")[0] !== value.split(" ")[0])).concat([[setting, value]]);
+            return "";
+        }
+        return start(setting, value);
+    }
+    function start(setting, value) {
+        runningSetting = setting;
         const why = panes.change(setting, value);
         refusal = why;
         return why;
+    }
+    function startNext() {
+        if (panes.busy || waiting.length === 0)
+            return;
+        // Taken off the list once it runs: `changing` stays true in between
+        const next = waiting[0];
+        const why = start(next[0], next[1]);
+        waiting = waiting.slice(1);
+        if (why !== "")
+            Qt.callLater(startNext);
+    }
+    onChangingChanged: if (!changing) busy = false
+    Timer {
+        interval: 300
+        running: win.changing && win.levels.indexOf(win.runningSetting) < 0
+        onTriggered: win.busy = true
     }
     function show(id, remember) {
         if (id === pane)
@@ -220,7 +253,7 @@ ApplicationWindow {
         return pane === "" ? Fili.tr("Each setting is kept by the part of the system it belongs to.") : "";
     }
     function publishContext() {
-        panes.publishContext(JSON.stringify({ pane: pane === "" ? "home" : pane, search: searchField.text, values: pane !== "" ? valuesOf(pane) : null, busy: busy, problem: problem }));
+        panes.publishContext(JSON.stringify({ pane: pane === "" ? "home" : pane, search: searchField.text, values: pane !== "" ? valuesOf(pane) : null, busy: changing, problem: problem }));
     }
 
     onPaneChanged: Qt.callLater(publishContext)
@@ -230,7 +263,7 @@ ApplicationWindow {
             return;
         attentionText = "";
         // A sign drawn or a finger added in the lock screen setup of the shell: read the pane again on coming back
-        if (pane === "lock" && !busy)
+        if (pane === "lock" && !changing)
             panes.load("lock");
     }
     Component.onCompleted: {
@@ -242,7 +275,11 @@ ApplicationWindow {
     Connections {
         target: panes
         // A failure while the user looks elsewhere (a password window was refused)
-        function onChanged() { if (panes.problem !== "" && !win.active) win.attend(panes.problem); }
+        function onChanged() {
+            if (panes.problem !== "" && !win.active)
+                win.attend(panes.problem);
+            Qt.callLater(win.startNext);
+        }
     }
     // `fili-settings --shot FILE [MILLISECONDS]`: draws the window into a PNG and quits (documentation, tests without a screen)
     Timer {
@@ -273,70 +310,70 @@ ApplicationWindow {
         "back": { on: () => win.backStack.length > 0, run: a => win.back() },
         "forward": { on: () => win.forwardStack.length > 0, run: a => win.forward() },
         "refresh": { on: () => win.pane !== "", run: a => panes.load(win.pane) },
-        "set-theme": { on: () => !win.busy, run: a => win.set("set-theme", a) },
-        "set-mode": { on: () => !win.busy, run: a => win.set("set-mode", a) },
-        "set-accent": { on: () => !win.busy, run: a => win.set("set-accent", a) },
-        "set-window-part": { on: () => !win.busy, run: a => win.set("set-window-part", a) },
-        "set-font": { on: () => !win.busy, run: a => win.set("set-font", a) },
-        "set-app-icons": { on: () => !win.busy, run: a => win.set("set-app-icons", a) },
-        "set-brightness": { on: () => !win.busy, run: a => win.set("set-brightness", a) },
-        "set-night-light": { on: () => !win.busy, run: a => win.set("set-night-light", a) },
-        "set-keyboard-backlight": { on: () => !win.busy, run: a => win.set("set-keyboard-backlight", a) },
-        "set-language": { on: () => !win.busy, run: a => win.set("set-language", a) },
-        "set-power-mode": { on: () => !win.busy, run: a => win.set("set-power-mode", a) },
-        "set-idle": { on: () => !win.busy, run: a => win.set("set-idle", a) },
-        "set-update-channel": { on: () => !win.busy, run: a => win.set("set-update-channel", a) },
-        "set-auto-update": { on: () => !win.busy, run: a => win.set("set-auto-update", a) },
-        "set-auto-update-option": { on: () => !win.busy, run: a => win.set("set-auto-update-option", a) },
-        "set-format": { on: () => !win.busy, run: a => win.set("set-format", a) },
-        "set-timezone": { on: () => !win.busy, run: a => win.set("set-timezone", a) },
-        "set-auto-timezone": { on: () => !win.busy, run: a => win.set("set-auto-timezone", a) },
-        "set-network-time": { on: () => !win.busy, run: a => win.set("set-network-time", a) },
-        "set-date-time": { on: () => !win.busy, run: a => win.set("set-date-time", a) },
-        "set-wallpaper": { on: () => !win.busy, run: a => win.set("set-wallpaper", a) },
-        "set-dnd": { on: () => !win.busy, run: a => win.set("set-dnd", a) },
-        "set-notify-fullscreen": { on: () => !win.busy, run: a => win.set("set-notify-fullscreen", a) },
-        "set-notify-sound": { on: () => !win.busy, run: a => win.set("set-notify-sound", a) },
-        "set-plug-sound": { on: () => !win.busy, run: a => win.set("set-plug-sound", a) },
-        "set-default-sound": { on: () => !win.busy, run: a => win.set("set-default-sound", a) },
-        "set-app-notify": { on: () => !win.busy, run: a => win.set("set-app-notify", a) },
-        "set-app-sound": { on: () => !win.busy, run: a => win.set("set-app-sound", a) },
-        "set-default-app": { on: () => !win.busy, run: a => win.set("set-default-app", a) },
-        "set-editor-add": { on: () => !win.busy, run: a => win.set("set-editor-add", a) },
-        "set-editor-remove": { on: () => !win.busy, run: a => win.set("set-editor-remove", a) },
-        "set-assistant-agent": { on: () => !win.busy, run: a => win.set("set-assistant-agent", a) },
-        "set-assistant-model": { on: () => !win.busy, run: a => win.set("set-assistant-model", a) },
-        "set-assistant-quick-model": { on: () => !win.busy, run: a => win.set("set-assistant-quick-model", a) },
-        "set-assistant-options": { on: () => !win.busy, run: a => win.set("set-assistant-options", a) },
-        "set-unlock-sign": { on: () => !win.busy, run: a => win.set("set-unlock-sign", a) },
-        "set-unlock-fingerprint": { on: () => !win.busy, run: a => win.set("set-unlock-fingerprint", a) },
-        "set-sign-clear": { on: () => !win.busy, run: a => win.set("set-sign-clear", a) },
-        "set-lock-setup": { on: () => !win.busy, run: a => win.set("set-lock-setup", a) },
-        "set-login-add": { on: () => !win.busy, run: a => win.set("set-login-add", a) },
-        "set-login-edit": { on: () => !win.busy, run: a => win.set("set-login-edit", a) },
-        "set-login-remove": { on: () => !win.busy, run: a => win.set("set-login-remove", a) },
-        "set-login-item": { on: () => !win.busy, run: a => win.set("set-login-item", a) },
-        "set-numbering": { on: () => !win.busy, run: a => win.set("set-numbering", a) },
-        "set-app-target": { on: () => !win.busy, run: a => win.set("set-app-target", a) },
-        "set-app-layout": { on: () => !win.busy, run: a => win.set("set-app-layout", a) },
-        "set-app-forget": { on: () => !win.busy, run: a => win.set("set-app-forget", a) },
-        "set-sound-output": { on: () => !win.busy, run: a => win.set("set-sound-output", a) },
-        "set-sound-input": { on: () => !win.busy, run: a => win.set("set-sound-input", a) },
-        "set-volume": { on: () => !win.busy, run: a => win.set("set-volume", a) },
-        "set-mute": { on: () => !win.busy, run: a => win.set("set-mute", a) },
-        "set-bluetooth": { on: () => !win.busy, run: a => win.set("set-bluetooth", a) },
-        "set-bluetooth-device": { on: () => !win.busy, run: a => win.set("set-bluetooth-device", a) },
-        "set-keyboard": { on: () => !win.busy, run: a => win.set("set-keyboard", a) },
-        "set-display-scale": { on: () => !win.busy, run: a => win.set("set-display-scale", a) },
-        "set-display": { on: () => !win.busy, run: a => win.set("set-display", a) },
-        "set-wifi": { on: () => !win.busy, run: a => win.set("set-wifi", a) },
-        "set-firewall": { on: () => !win.busy, run: a => win.set("set-firewall", a) },
-        "set-firewall-mode": { on: () => !win.busy, run: a => win.set("set-firewall-mode", a) },
-        "set-theme-reset": { on: () => !win.busy, run: a => win.set("set-theme-reset", a) },
-        "set-default-command": { on: () => !win.busy, run: a => win.set("set-default-command", a) },
-        "set-editor-command": { on: () => !win.busy, run: a => win.set("set-editor-command", a) },
+        "set-theme": { on: () => !win.changing, run: a => win.set("set-theme", a) },
+        "set-mode": { on: () => !win.changing, run: a => win.set("set-mode", a) },
+        "set-accent": { on: () => !win.changing, run: a => win.set("set-accent", a) },
+        "set-window-part": { on: () => !win.changing, run: a => win.set("set-window-part", a) },
+        "set-font": { on: () => !win.changing, run: a => win.set("set-font", a) },
+        "set-app-icons": { on: () => !win.changing, run: a => win.set("set-app-icons", a) },
+        "set-brightness": { on: () => !win.changing, run: a => win.set("set-brightness", a) },
+        "set-night-light": { on: () => !win.changing, run: a => win.set("set-night-light", a) },
+        "set-keyboard-backlight": { on: () => !win.changing, run: a => win.set("set-keyboard-backlight", a) },
+        "set-language": { on: () => !win.changing, run: a => win.set("set-language", a) },
+        "set-power-mode": { on: () => !win.changing, run: a => win.set("set-power-mode", a) },
+        "set-idle": { on: () => !win.changing, run: a => win.set("set-idle", a) },
+        "set-update-channel": { on: () => !win.changing, run: a => win.set("set-update-channel", a) },
+        "set-auto-update": { on: () => !win.changing, run: a => win.set("set-auto-update", a) },
+        "set-auto-update-option": { on: () => !win.changing, run: a => win.set("set-auto-update-option", a) },
+        "set-format": { on: () => !win.changing, run: a => win.set("set-format", a) },
+        "set-timezone": { on: () => !win.changing, run: a => win.set("set-timezone", a) },
+        "set-auto-timezone": { on: () => !win.changing, run: a => win.set("set-auto-timezone", a) },
+        "set-network-time": { on: () => !win.changing, run: a => win.set("set-network-time", a) },
+        "set-date-time": { on: () => !win.changing, run: a => win.set("set-date-time", a) },
+        "set-wallpaper": { on: () => !win.changing, run: a => win.set("set-wallpaper", a) },
+        "set-dnd": { on: () => !win.changing, run: a => win.set("set-dnd", a) },
+        "set-notify-fullscreen": { on: () => !win.changing, run: a => win.set("set-notify-fullscreen", a) },
+        "set-notify-sound": { on: () => !win.changing, run: a => win.set("set-notify-sound", a) },
+        "set-plug-sound": { on: () => !win.changing, run: a => win.set("set-plug-sound", a) },
+        "set-default-sound": { on: () => !win.changing, run: a => win.set("set-default-sound", a) },
+        "set-app-notify": { on: () => !win.changing, run: a => win.set("set-app-notify", a) },
+        "set-app-sound": { on: () => !win.changing, run: a => win.set("set-app-sound", a) },
+        "set-default-app": { on: () => !win.changing, run: a => win.set("set-default-app", a) },
+        "set-editor-add": { on: () => !win.changing, run: a => win.set("set-editor-add", a) },
+        "set-editor-remove": { on: () => !win.changing, run: a => win.set("set-editor-remove", a) },
+        "set-assistant-agent": { on: () => !win.changing, run: a => win.set("set-assistant-agent", a) },
+        "set-assistant-model": { on: () => !win.changing, run: a => win.set("set-assistant-model", a) },
+        "set-assistant-quick-model": { on: () => !win.changing, run: a => win.set("set-assistant-quick-model", a) },
+        "set-assistant-options": { on: () => !win.changing, run: a => win.set("set-assistant-options", a) },
+        "set-unlock-sign": { on: () => !win.changing, run: a => win.set("set-unlock-sign", a) },
+        "set-unlock-fingerprint": { on: () => !win.changing, run: a => win.set("set-unlock-fingerprint", a) },
+        "set-sign-clear": { on: () => !win.changing, run: a => win.set("set-sign-clear", a) },
+        "set-lock-setup": { on: () => !win.changing, run: a => win.set("set-lock-setup", a) },
+        "set-login-add": { on: () => !win.changing, run: a => win.set("set-login-add", a) },
+        "set-login-edit": { on: () => !win.changing, run: a => win.set("set-login-edit", a) },
+        "set-login-remove": { on: () => !win.changing, run: a => win.set("set-login-remove", a) },
+        "set-login-item": { on: () => !win.changing, run: a => win.set("set-login-item", a) },
+        "set-numbering": { on: () => !win.changing, run: a => win.set("set-numbering", a) },
+        "set-app-target": { on: () => !win.changing, run: a => win.set("set-app-target", a) },
+        "set-app-layout": { on: () => !win.changing, run: a => win.set("set-app-layout", a) },
+        "set-app-forget": { on: () => !win.changing, run: a => win.set("set-app-forget", a) },
+        "set-sound-output": { on: () => !win.changing, run: a => win.set("set-sound-output", a) },
+        "set-sound-input": { on: () => !win.changing, run: a => win.set("set-sound-input", a) },
+        "set-volume": { on: () => !win.changing, run: a => win.set("set-volume", a) },
+        "set-mute": { on: () => !win.changing, run: a => win.set("set-mute", a) },
+        "set-bluetooth": { on: () => !win.changing, run: a => win.set("set-bluetooth", a) },
+        "set-bluetooth-device": { on: () => !win.changing, run: a => win.set("set-bluetooth-device", a) },
+        "set-keyboard": { on: () => !win.changing, run: a => win.set("set-keyboard", a) },
+        "set-display-scale": { on: () => !win.changing, run: a => win.set("set-display-scale", a) },
+        "set-display": { on: () => !win.changing, run: a => win.set("set-display", a) },
+        "set-wifi": { on: () => !win.changing, run: a => win.set("set-wifi", a) },
+        "set-firewall": { on: () => !win.changing, run: a => win.set("set-firewall", a) },
+        "set-firewall-mode": { on: () => !win.changing, run: a => win.set("set-firewall-mode", a) },
+        "set-theme-reset": { on: () => !win.changing, run: a => win.set("set-theme-reset", a) },
+        "set-default-command": { on: () => !win.changing, run: a => win.set("set-default-command", a) },
+        "set-editor-command": { on: () => !win.changing, run: a => win.set("set-editor-command", a) },
         "open-folder": { on: () => true, run: a => win.openFolder(a) },
-        "reset-theme": { on: () => !win.busy, run: a => win.askResetTheme() },
+        "reset-theme": { on: () => !win.changing, run: a => win.askResetTheme() },
         "about": { on: () => true, run: a => about.show() },
         "toggle-header": { on: () => true, run: a => win.showHeader = !win.showHeader },
         "toggle-footer": { on: () => true, run: a => win.showFooter = !win.showFooter },
@@ -354,7 +391,7 @@ ApplicationWindow {
         const arg = space < 0 ? "" : text.slice(space + 1).trim();
         // set:<pane>.<row> VALUE: a row of a declared pane (an action_pattern of the catalog)
         if (name.startsWith("set:")) {
-            if (busy)
+            if (changing)
                 return { ok: false, error: "action disabled now: " + name };
             const why = set(name, arg);
             return why !== "" ? { ok: false, error: why } : { ok: true };
@@ -376,7 +413,7 @@ ApplicationWindow {
             else if (verb === "actions")
                 answer = { ok: true, actions: Object.keys(win.actions).map(n => ({ name: n, enabled: win.actions[n].on() })) };
             else if (verb === "state")
-                answer = { ok: true, pane: win.pane === "" ? "home" : win.pane, search: searchField.text, values: win.pane !== "" ? win.valuesOf(win.pane) : null, busy: win.busy, problem: win.problem, done: panes.done };
+                answer = { ok: true, pane: win.pane === "" ? "home" : win.pane, search: searchField.text, values: win.pane !== "" ? win.valuesOf(win.pane) : null, busy: win.changing, problem: win.problem, done: panes.done };
             else
                 answer = { ok: false, error: "unknown command: " + verb };
             Fili.reply(id, JSON.stringify(answer));

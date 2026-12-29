@@ -117,6 +117,7 @@ Column {
             PercentSlider {
                 percent: pane.v && pane.v.backlight ? pane.v.backlight : 0
                 enabledState: !pane.busy
+                changing: pane.host ? pane.host.changing : false
                 accessibleName: Fili.tr("Brightness of the keys")
                 onChosen: p => pane.host.set("set-keyboard-backlight", String(p))
             }
