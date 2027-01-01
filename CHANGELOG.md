@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3 (2027-01-01)
+
+- Menus: one taller than the window scrolls, a submenu without room beside its menu takes its place with a row to go back,
+  and the arrow keys skip separators and unavailable entries in submenus too (fili-ui kit v0.46.0).
+
 ## 0.3.2 (2026-12-29)
 
 - The controls no longer blink when a setting is changed: they are greyed out only when the change lasts, and never for a level (brightness, volume) or the mute. A setting chosen meanwhile is applied right after.
