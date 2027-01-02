@@ -27,6 +27,7 @@ build:
 test: build
 	$(CARGO) test --release --locked
 	sh tests/commands.sh $(TARGET_DIR)/release/fili-settings
+	sh tests/displays.sh $(TARGET_DIR)/release/fili-settings
 	python3 -I scripts/check-i18n.py
 	python3 -I scripts/check-shell-menu.py
 	python3 -I scripts/check-header-icon.py

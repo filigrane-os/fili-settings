@@ -15,7 +15,7 @@ that same command, so the bar, a terminal, Lia and this window always agree:
 | | Default Apps, Assistant | `fili-defaults`, `fili-assistant` |
 | Hardware | Energy | `fili-power-profile`, `bar-toggle idle` |
 | | Sound, Bluetooth, Keyboard | `fili-sound`, `fili-bt`, `fili-keyboard`, `brightnessctl` |
-| | Displays | `niri msg outputs`, `display-save`, `brightnessctl`, `bar-toggle night` |
+| | Displays | `niri msg output`, `display-save`, `brightnessctl`, `bar-toggle night` |
 | Network | Wi-Fi, Firewall | `fili-net`, `fili-firewall` |
 | System | Updates | `fili-update channel\|auto` |
 | | Lock Screen, Login Items | `fili-lock-auth`, `fili-login` |

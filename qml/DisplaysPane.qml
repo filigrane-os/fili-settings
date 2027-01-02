@@ -1,10 +1,11 @@
-// Displays: the screens side by side, each with its resolution and its scale, and whether this layout is kept for the next
-// time these screens are plugged. Reads `niri msg -j outputs` and `display-save status`; a change of scale runs `niri msg
-// output NAME scale X` (at once), `display-save` keeps the layout. Resolution, rotation, position and turning a screen off
-// stay in the displays panel of the bar, which takes a change back after 15 seconds unless it is confirmed. The brightness
-// of the built-in screen (`brightnessctl`) and the night light (`bar-toggle night get|off|auto|on`) are in their own section.
-// Identify runs `fili-shell identify`, Side by Side `display-save reset`; the saved layouts are listed, and one written by
-// display-save can be moved to the trash (`display-save remove FILE`, after asking).
+// Displays: where the screens sit (DisplayMap: drag them, then Apply), and for the chosen one its resolution, refresh rate,
+// scale, rotation, variable refresh rate and whether it is on. Reads `niri msg -j outputs` and `display-save status`; the
+// changes run `fili-settings display` (src/screens.rs). A resolution, a rotation or a screen turned off goes back after 15
+// seconds unless the dialog of the window confirms it (displayConfirm in Main.qml). `display-save` keeps the layout for the
+// next time these screens are plugged. The brightness of the built-in screen (`brightnessctl`) and the night light
+// (`bar-toggle night get|off|auto|on`) are in their own section. Identify runs `fili-shell identify`, Side by Side
+// `display-save reset`; the saved layouts are listed, and one written by display-save can be moved to the trash
+// (`display-save remove FILE`, after asking).
 import QtQuick
 import Fili.Settings
 import Fili.UI
@@ -26,78 +27,89 @@ Column {
         list.sort((a, b) => a - b);
         return list.map(s => ({ value: s, label: Math.round(s * 100) + " %" }));
     }
-    function size(s) {
-        if (!s.on)
-            return Fili.tr("Off");
-        const looks = s.width && s.scale ? Fili.tr("looks like %1 × %2").replace("%1", Math.round(s.width / s.scale)).replace("%2", Math.round(s.height / s.scale)) : "";
-        return s.width + " × " + s.height + (s.refresh ? " · " + s.refresh + " Hz" : "") + (looks ? " · " + looks : "");
+    readonly property var lit: screens.filter(s => s.on)
+    property string chosen
+    readonly property var screen: screens.find(s => s.name === chosen) || lit[0] || screens[0] || null
+    readonly property bool on: screen !== null && screen.on
+    readonly property var resolution: on && screen.modes ? screen.modes.find(m => m.width === screen.width && m.height === screen.height) || null : null
+    function title(s) {
+        return [s.make, s.model].filter(x => x && x !== "Unknown").join(" ") + " (" + s.name + ")";
+    }
+    // The same refresh rate at another resolution when it has it, else its fastest
+    function setResolution(size) {
+        const m = screen.modes.find(x => x.width + "x" + x.height === size);
+        const rate = m.rates.find(r => r.hz === screen.refresh) || m.rates[0];
+        if (rate.mode !== screen.mode)
+            host.set("set-display-mode", screen.name + " " + rate.mode);
+    }
+    // A screen plugged, or turned on or off from elsewhere
+    Connections {
+        target: Qt.application
+        function onScreensChanged() { reread.restart(); }
+    }
+    Timer {
+        id: reread
+        interval: 500
+        onTriggered: if (pane.host) pane.host.runAction("refresh")
     }
 
     PaneSection {
         title: Fili.tr("Screens")
-        Flow {
+        DisplayMap {
+            id: map
+            objectName: "display-map"
             width: parent.width
-            spacing: FiliTheme.space2
-            Repeater {
-                model: pane.screens
-                Rectangle {
-                    id: screen
-                    required property var modelData
-                    width: pane.screens.length > 1 ? (pane.width - FiliTheme.space2) / 2 : pane.width
-                    height: content.implicitHeight + 2 * FiliTheme.space3
-                    radius: FiliTheme.radiusControl
-                    color: FiliTheme.surface
-                    border.width: FiliTheme.borderWidth
-                    border.color: FiliTheme.border
-                    Column {
-                        id: content
-                        x: FiliTheme.space3
-                        y: FiliTheme.space3
-                        width: screen.width - 2 * FiliTheme.space3
-                        spacing: FiliTheme.space2
-                        Row {
-                            width: parent.width
-                            spacing: FiliTheme.space2
-                            FiliIcon {
-                                id: glyph
-                                anchors.verticalCenter: parent.verticalCenter
-                                name: "monitor"
-                                color: FiliTheme.textSecondary
-                                size: 20
-                            }
-                            Column {
-                                width: parent.width - glyph.width - FiliTheme.space2
-                                Text {
-                                    width: parent.width
-                                    elide: Text.ElideRight
-                                    text: [screen.modelData.make, screen.modelData.model].filter(x => x).join(" ") + " (" + screen.modelData.name + ")"
-                                    font.family: FiliTheme.font
-                                    font.pixelSize: FiliTheme.size
-                                    color: FiliTheme.text
-                                }
-                                Text {
-                                    width: parent.width
-                                    elide: Text.ElideRight
-                                    text: pane.size(screen.modelData)
-                                    font.family: FiliTheme.font
-                                    font.pixelSize: FiliTheme.sizeSmall
-                                    color: FiliTheme.textSecondary
-                                }
-                            }
-                        }
-                        PaneRow {
-                            label: Fili.tr("Scale")
-                            active: screen.modelData.on
-                            FiliSelect {
-                                width: 110
-                                model: pane.scales(screen.modelData.scale)
-                                current: screen.modelData.scale
-                                enabledState: !pane.busy && screen.modelData.on
-                                Accessible.name: Fili.tr("Scale of %1").replace("%1", screen.modelData.name)
-                                onPicked: value => pane.host.set("set-display-scale", screen.modelData.name + " " + value)
-                            }
-                        }
-                    }
+            visible: pane.lit.length > 0
+            screens: pane.lit
+            selected: pane.screen ? pane.screen.name : ""
+            enabledState: !pane.busy
+            onPicked: name => pane.chosen = name
+            onApplied: places => pane.host.set("set-display-layout", places)
+        }
+        Item {
+            width: parent.width
+            height: actions.height
+            visible: pane.lit.length > 0
+            Text {
+                anchors { left: parent.left; right: actions.left; rightMargin: FiliTheme.space3; verticalCenter: parent.verticalCenter }
+                visible: pane.lit.length > 1
+                wrapMode: Text.Wrap
+                text: map.dirty ? Fili.tr("The screens move once you apply.") : Fili.tr("Drag a screen to move it, or use Tab and the arrow keys.")
+                font.family: FiliTheme.font
+                font.pixelSize: FiliTheme.sizeSmall
+                color: FiliTheme.textSecondary
+            }
+            Row {
+                id: actions
+                anchors.right: parent.right
+                spacing: FiliTheme.space2
+                FiliButton {
+                    objectName: "display-identify"
+                    label: Fili.tr("Identify")
+                    enabledState: !pane.busy
+                    onClicked: pane.host.set("set-display", "identify")
+                }
+                FiliButton {
+                    objectName: "display-reset"
+                    visible: pane.lit.length > 1
+                    label: Fili.tr("Side by Side")
+                    enabledState: !pane.busy
+                    onClicked: pane.host.set("set-display", "reset")
+                }
+                FiliButton {
+                    // Without a move there is still something to apply when a screen touches no other one
+                    visible: Object.keys(map.staged).length > 0
+                    label: Fili.tr("Cancel")
+                    enabledState: !pane.busy
+                    onClicked: map.staged = ({})
+                }
+                FiliButton {
+                    objectName: "display-apply"
+                    visible: map.dirty
+                    label: Fili.tr("Apply")
+                    primary: true
+                    enabledState: !pane.busy
+                    onClicked: map.apply()
                 }
             }
         }
@@ -109,6 +121,101 @@ Column {
             font.family: FiliTheme.font
             font.pixelSize: FiliTheme.sizeSmall
             color: FiliTheme.textSecondary
+        }
+    }
+
+    PaneSection {
+        title: Fili.tr("Chosen Screen")
+        visible: pane.screen !== null
+        PaneRow {
+            label: pane.screen ? pane.title(pane.screen) : ""
+            visible: pane.screens.length < 2
+        }
+        PaneRow {
+            label: Fili.tr("Screen")
+            visible: pane.screens.length > 1
+            FiliSelect {
+                width: 320
+                model: pane.screens.map(s => ({ label: s.on ? pane.title(s) : pane.title(s) + " · " + Fili.tr("Off"), value: s.name }))
+                current: pane.screen ? pane.screen.name : ""
+                onPicked: value => pane.chosen = value
+            }
+        }
+        PaneRow {
+            id: power
+            label: Fili.tr("On")
+            visible: pane.screens.length > 1
+            note: pane.screen && pane.screen.undetected ? Fili.tr("Plugged in, but the graphics card has nothing free to drive it: turn another screen off first.") : ""
+            FiliSwitch {
+                objectName: "display-power"
+                label: power.label
+                checked: pane.on
+                // The last screen that is on stays on
+                switchable: !pane.busy && pane.screen !== null && (!pane.on || pane.lit.length > 1)
+                onToggled: pane.host.set("set-display-power", pane.screen.name + (checked ? " off" : " on"))
+            }
+        }
+        PaneRow {
+            label: Fili.tr("Resolution")
+            visible: pane.resolution !== null
+            FiliSelect {
+                objectName: "display-resolution"
+                width: 160
+                model: pane.on ? pane.screen.modes.map(m => ({ label: m.width + " × " + m.height, value: m.width + "x" + m.height })) : []
+                current: pane.on ? pane.screen.width + "x" + pane.screen.height : ""
+                enabledState: !pane.busy
+                onPicked: value => pane.setResolution(value)
+            }
+        }
+        PaneRow {
+            label: Fili.tr("Refresh rate")
+            visible: pane.resolution !== null
+            FiliSelect {
+                objectName: "display-rate"
+                width: 160
+                model: pane.resolution ? pane.resolution.rates.map(r => ({ label: r.hz + " Hz", value: r.mode })) : []
+                current: pane.on ? pane.screen.mode : ""
+                enabledState: !pane.busy
+                onPicked: value => { if (value !== current) pane.host.set("set-display-mode", pane.screen.name + " " + value); }
+            }
+        }
+        PaneRow {
+            label: Fili.tr("Scale")
+            visible: pane.on
+            note: pane.on ? Fili.tr("looks like %1 × %2").replace("%1", pane.screen.area.w).replace("%2", pane.screen.area.h) : ""
+            FiliSelect {
+                width: 160
+                model: pane.on ? pane.scales(pane.screen.scale) : []
+                current: pane.on ? pane.screen.scale : null
+                enabledState: !pane.busy
+                Accessible.name: pane.screen ? Fili.tr("Scale of %1").replace("%1", pane.screen.name) : ""
+                onPicked: value => pane.host.set("set-display-scale", pane.screen.name + " " + value)
+            }
+        }
+        PaneRow {
+            label: Fili.tr("Rotation")
+            visible: pane.on
+            FiliSelect {
+                objectName: "display-rotation"
+                width: 160
+                // A mirrored rotation is only listed when the screen has it (set from niri)
+                model: [{ label: Fili.tr("None"), value: "normal" }, { label: "90°", value: "90" }, { label: "180°", value: "180" }, { label: "270°", value: "270" }]
+                    .concat(pane.on && pane.screen.transform.startsWith("flipped") ? [{ label: pane.screen.transform, value: pane.screen.transform }] : [])
+                current: pane.on ? pane.screen.transform : ""
+                enabledState: !pane.busy
+                onPicked: value => { if (value !== current) pane.host.set("set-display-rotation", pane.screen.name + " " + value); }
+            }
+        }
+        PaneRow {
+            id: vrr
+            label: Fili.tr("Variable refresh rate")
+            visible: pane.on && typeof pane.screen.vrr === "boolean"
+            FiliSwitch {
+                label: vrr.label
+                checked: pane.on && pane.screen.vrr === true
+                switchable: !pane.busy
+                onToggled: pane.host.set("set-display-vrr", pane.screen.name + (checked ? " off" : " on"))
+            }
         }
     }
 
@@ -154,7 +261,6 @@ Column {
                  : saved === "manual" ? Fili.tr("A profile written by hand places these screens.")
                  : saved === "changed" ? Fili.tr("The layout changed since it was kept.")
                  : Fili.tr("This layout is not kept yet.")
-            note: Fili.tr("Resolution, rotation and position are in the displays panel of the bar.")
             Row {
                 spacing: FiliTheme.space2
                 FiliButton {
@@ -164,33 +270,6 @@ Column {
                     primary: true
                     enabledState: !pane.busy
                     onClicked: pane.host.set("set-display", "save")
-                }
-                FiliButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    label: Fili.tr("Arrange…")
-                    enabledState: !pane.busy
-                    onClicked: pane.host.set("set-display", "arrange")
-                }
-            }
-        }
-        PaneRow {
-            label: Fili.tr("Which screen is which")
-            note: Fili.tr("Identify shows each screen's name on it; Side by Side lines them up from the left, the built-in one first.")
-            Row {
-                spacing: FiliTheme.space2
-                FiliButton {
-                    objectName: "display-identify"
-                    anchors.verticalCenter: parent.verticalCenter
-                    label: Fili.tr("Identify")
-                    enabledState: !pane.busy
-                    onClicked: pane.host.set("set-display", "identify")
-                }
-                FiliButton {
-                    objectName: "display-reset"
-                    anchors.verticalCenter: parent.verticalCenter
-                    label: Fili.tr("Side by Side")
-                    enabledState: !pane.busy
-                    onClicked: pane.host.set("set-display", "reset")
                 }
             }
         }
