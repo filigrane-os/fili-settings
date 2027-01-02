@@ -5,6 +5,7 @@ set -eu
 bin=$(realpath "$1")
 here=$(cd "$(dirname "$0")" && pwd)
 FAKE_STATE=$(mktemp -d)
+export FILI_SETTINGS_DRM="$FAKE_STATE/none" FILI_LANG=en
 export FAKE_STATE PATH="$here/bin:$PATH" FILI_SETTINGS_POWER_SUPPLY="$here/power_supply"
 # A home of its own: the wallpapers are read from its folders, the state of the wallpaper from its .local/state
 export HOME="$FAKE_STATE/home" XDG_STATE_HOME="$FAKE_STATE/home/.local/state"
@@ -155,6 +156,41 @@ has "$("$bin" get displays)" '"profiles":[]'
 "$bin" set set-display identify
 has "$(cat "$FAKE_STATE/calls")" "display-save reset"
 has "$(cat "$FAKE_STATE/calls")" "fili-shell identify"
+# Displays: the places are set together; a change that can leave nothing to see goes back unless it is confirmed
+screens() { "$bin" get displays; }
+"$bin" set set-display-layout DP-3 0 0 eDP-1 2560 526
+has "$(screens)" '"area":{"h":914,"w":1462,"x":2560,"y":526}'
+has "$(grep display-save "$FAKE_STATE/calls" | grep -v status | tail -n 1)" "display-save update"
+"$bin" set set-display-vrr DP-3 on
+has "$(screens)" '"vrr":true'
+"$bin" set set-display-power DP-4 on
+"$bin" set set-display-power DP-4 off
+"$bin" set set-display confirm
+has "$(screens)" '"pending":null'
+"$bin" set set-display-mode DP-3 1920x1080@74.973
+has "$(screens)" '"mode":"1920x1080@74.973"'
+has "$(screens)" '"output":"DP-3"}'
+if err=$("$bin" set set-display-rotation DP-3 90 2>&1); then fail "a second change while one waits"; fi
+has "$err" "waits to be confirmed"
+"$bin" set set-display revert
+case "$(screens)" in *'"mode":"1920x1080@74.973","model"'*) fail "the resolution did not go back" ;; esac
+has "$(screens)" '"pending":null'
+FILI_SETTINGS_CONFIRM_SECONDS=1 "$bin" set set-display-rotation DP-3 90
+has "$(screens)" '"transform":"90"'
+sleep 2
+case "$(screens)" in *'"transform":"90"'*) fail "the rotation did not go back by itself" ;; esac
+FILI_SETTINGS_CONFIRM_SECONDS=1 "$bin" set set-display-rotation DP-3 180
+"$bin" set set-display confirm
+sleep 2
+has "$(screens)" '"transform":"180"'
+"$bin" set set-display-power DP-3 off
+"$bin" set set-display confirm
+if err=$("$bin" set set-display-power eDP-1 off 2>&1); then fail "the last screen was turned off"; fi
+has "$err" "last screen"
+# A connector with a screen that niri has no output for
+mkdir -p "$FAKE_STATE/drm/card1-DP-7"
+echo connected > "$FAKE_STATE/drm/card1-DP-7/status"
+has "$(FILI_SETTINGS_DRM="$FAKE_STATE/drm" screens)" '"name":"DP-7","on":false,"undetected":true'
 # Appearance: removing the tweaks; Defaults: a program typed as a command
 "$bin" set set-theme-reset tweaks
 has "$(cat "$FAKE_STATE/calls")" "fili-theme reset"
@@ -169,7 +205,7 @@ has "$("$bin" get bluetooth)" '"devices":[]'
 
 : > "$FAKE_STATE/calls"
 for bad in "set-volume output 200" "set-sound-output @DEFAULT@" "set-bluetooth-device connect 00:11" "set-keyboard fr;us" \
-    "set-display-scale eDP-1 9" "set-wifi connect -x" "set-firewall unload" "set-firewall-mode paranoid"; do
+    "set-display-scale eDP-1 9" "set-display-mode DP-3 auto" "set-display-layout DP-3 0" "set-display-power DP-3 toggle" "set-wifi connect -x" "set-firewall unload" "set-firewall-mode paranoid"; do
     # shellcheck disable=SC2086
     if "$bin" set $bad 2>/dev/null; then fail "accepted: $bad"; fi
 done

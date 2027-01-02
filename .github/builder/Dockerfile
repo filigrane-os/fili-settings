@@ -3,5 +3,5 @@
 FROM ghcr.io/void-linux/void-glibc-full:latest
 RUN xbps-install -Syu xbps || true
 RUN xbps-install -Syu \
- && xbps-install -y bash cargo gcc make pkg-config python3 git qt6-base-devel qt6-declarative-devel qt6-svg-devel qt6-wayland \
+ && xbps-install -y bash cargo gcc make pkg-config python3 git qt6-base-devel qt6-declarative-devel qt6-quick-test qt6-svg-devel qt6-wayland \
  && rm -rf /var/cache/xbps/*

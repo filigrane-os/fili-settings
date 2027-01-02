@@ -80,8 +80,10 @@ ApplicationWindow {
           keywords: Fili.tr("keyboard layout variant language input bepo azerty qwerty"),
           changes: { "set-keyboard": Fili.tr("Keyboard layout"), "set-keyboard-backlight": Fili.tr("Keyboard backlight") } },
         { id: "displays", label: Fili.tr("Displays"), icon: "monitor", category: "hardware", file: "DisplaysPane",
-          keywords: Fili.tr("display screen monitor scale resolution size brightness night light warm profile identify"),
-          changes: { "set-display-scale": Fili.tr("Scale"), "set-display": Fili.tr("Displays"), "set-brightness": Fili.tr("Brightness"), "set-night-light": Fili.tr("Night light") } },
+          keywords: Fili.tr("display screen monitor scale resolution refresh rotation arrange position size brightness night light warm profile identify"),
+          changes: { "set-display-layout": Fili.tr("Layout"), "set-display-mode": Fili.tr("Resolution"), "set-display-scale": Fili.tr("Scale"),
+                     "set-display-rotation": Fili.tr("Rotation"), "set-display-power": Fili.tr("Displays"), "set-display-vrr": Fili.tr("Variable refresh rate"),
+                     "set-display": Fili.tr("Displays"), "set-brightness": Fili.tr("Brightness"), "set-night-light": Fili.tr("Night light") } },
         // Network
         { id: "network", label: Fili.tr("Wi-Fi"), icon: "wifi", category: "network", file: "NetworkPane",
           keywords: Fili.tr("network wifi wireless internet connection password"),
@@ -365,6 +367,11 @@ ApplicationWindow {
         "set-bluetooth-device": { on: () => !win.changing, run: a => win.set("set-bluetooth-device", a) },
         "set-keyboard": { on: () => !win.changing, run: a => win.set("set-keyboard", a) },
         "set-display-scale": { on: () => !win.changing, run: a => win.set("set-display-scale", a) },
+        "set-display-layout": { on: () => !win.changing, run: a => win.set("set-display-layout", a) },
+        "set-display-mode": { on: () => !win.changing, run: a => win.set("set-display-mode", a) },
+        "set-display-rotation": { on: () => !win.changing, run: a => win.set("set-display-rotation", a) },
+        "set-display-power": { on: () => !win.changing, run: a => win.set("set-display-power", a) },
+        "set-display-vrr": { on: () => !win.changing, run: a => win.set("set-display-vrr", a) },
         "set-display": { on: () => !win.changing, run: a => win.set("set-display", a) },
         "set-wifi": { on: () => !win.changing, run: a => win.set("set-wifi", a) },
         "set-firewall": { on: () => !win.changing, run: a => win.set("set-firewall", a) },
@@ -635,6 +642,55 @@ ApplicationWindow {
                 font.family: FiliTheme.font
                 font.pixelSize: FiliTheme.size
                 color: FiliTheme.textSecondary
+            }
+        }
+        // A change of a screen that can leave nothing to see goes back by itself (src/screens.rs, which counts even without
+        // this window); shown on any pane, and when the change came from elsewhere (fili-settings set)
+        FiliDialog {
+            id: displayConfirm
+            objectName: "displayConfirm"
+            readonly property var change: { const d = win.valuesOf("displays"); return d && d.pending ? d.pending : null; }
+            property int seconds: 0
+            cardWidth: 420
+            title: Fili.tr("Keep these display settings?")
+            confirmLabel: Fili.tr("Keep")
+            cancelLabel: Fili.tr("Go Back")
+            onChangeChanged: {
+                if (change) {
+                    seconds = change.left;
+                    if (!visible)
+                        open();
+                } else if (visible) {
+                    close();
+                    settled.restart();
+                }
+            }
+            onAccepted: win.set("set-display", "confirm")
+            onRejected: win.set("set-display", "revert")
+            Text {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: displayConfirm.seconds > 0 ? Fili.tr("The screen goes back to what it was in %1 s.").replace("%1", displayConfirm.seconds) : Fili.tr("The screen goes back to what it was.")
+                font.family: FiliTheme.font
+                font.pixelSize: FiliTheme.size
+                color: FiliTheme.textSecondary
+            }
+            // The screens take a moment to be back
+            Timer {
+                id: settled
+                interval: 1500
+                onTriggered: panes.load("displays")
+            }
+            Timer {
+                interval: 1000
+                repeat: true
+                running: displayConfirm.visible
+                // At zero the screens go back without this window: read them until it is done
+                onTriggered: {
+                    displayConfirm.seconds = Math.max(0, displayConfirm.seconds - 1);
+                    if (displayConfirm.seconds === 0)
+                        panes.load("displays");
+                }
             }
         }
         FiliTooltip { id: tooltip }

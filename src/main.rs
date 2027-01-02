@@ -11,6 +11,7 @@ mod i18n;
 mod logs;
 mod manifests;
 mod panes;
+mod screens;
 mod theme;
 mod window;
 
@@ -67,6 +68,14 @@ fn main() -> ExitCode {
             Err(why) => {
                 eprintln!("fili-settings set: {why}");
                 return ExitCode::from(2);
+            }
+        },
+        // Not in the usage: what the Displays pane runs (src/screens.rs)
+        Some("display") => match screens::main(&args[1..]) {
+            Ok(()) => true,
+            Err(why) => {
+                eprintln!("{why}");
+                false
             }
         },
         Some("lint") if args.len() >= 2 => args[1..].iter().fold(true, |ok, f| {

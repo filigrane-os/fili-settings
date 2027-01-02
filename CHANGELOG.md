@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Displays: the drawing of the screens is back. Drag a screen to move it (or Tab and the arrow keys), then Apply.
+- Displays: resolution, refresh rate, rotation, variable refresh rate and turning a screen on or off, for the chosen screen.
+  A resolution, a rotation or a screen turned off goes back after 15 seconds unless it is confirmed, even when the window
+  was closed. Arrange… is gone: it opened a panel of the bar that has none of these settings.
+- Displays: a layout kept for these screens follows the changes made here.
+
 ## 0.3.3 (2027-01-01)
 
 - Menus: one taller than the window scrolls, a submenu without room beside its menu takes its place with a row to go back,
